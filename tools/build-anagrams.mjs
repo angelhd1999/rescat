@@ -3,7 +3,7 @@
  * Same sources and arguments as build-dictionary.mjs.
  */
 import { writeFileSync } from 'node:fs';
-import { dictionaryForms, loadLexicon, NEVER_SUGGEST } from './lexicon.mjs';
+import { dictionaryForms, loadLexicon, NOT_SUGGESTED } from './lexicon.mjs';
 
 const [dic, aff, freq] = process.argv.slice(2);
 if (!freq) throw new Error('usage: build-anagrams.mjs <index.dic> <index.aff> <frequency list>');
@@ -11,9 +11,8 @@ if (!freq) throw new Error('usage: build-anagrams.mjs <index.dic> <index.aff> <f
 // A puzzle needs two words at least this frequent. Long anagrams are scarcer, so the bar drops.
 const COMMON_RANK = { 3: 8000, 4: 8000, 5: 8000, 6: 12000, 7: 20000 };
 // Frequent in subtitles only as names or foreign words.
-const NOT_CLUES = new Set(['adam', 'arnie', 'cèsar', 'moira', 'tesla', 'altes', 'robin', 'peter', 'roger', 'nomis',
-  'antares', 'pierrot', 'alcaid', 'delia', 'justin', 'porque', 'penis', 'pinces', 'cabró', 'fotre', 'incest',
-  'morfina', 'iot', 'cas', 'als', 'els', 'uns', 'cop', 'eva']);
+const NOT_CLUES = new Set(['adam', 'arnie', 'cèsar', 'moira', 'tesla', 'altes', 'robin', 'peter', 'nomis', 'antares',
+  'pierrot', 'alcaid', 'delia', 'justin', 'porque', 'pinces', 'iot', 'cas', 'als', 'els', 'uns', 'eva']);
 
 // Clues and answers should be words you would look up, not conjugations ("espiar / separi").
 // Three-letter pairs are scarce and easy, so there any common word will do.
@@ -28,7 +27,7 @@ for (const [key, form] of best) {
 
 const out = { 3: [], 4: [], 5: [], 6: [], 7: [] };
 for (const [letters, forms] of groups) {
-  const isCommon = f => rankOf(f) < COMMON_RANK[letters.length] && !NEVER_SUGGEST.test(f) && !NOT_CLUES.has(f)
+  const isCommon = f => rankOf(f) < COMMON_RANK[letters.length] && !NOT_SUGGESTED.has(f) && !NOT_CLUES.has(f)
     && (letters.length === 3 || lookedUp.has(f));
   const common = forms.filter(isCommon).sort((a, b) => rankOf(a) - rankOf(b));
   if (common.length < 2) continue;

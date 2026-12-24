@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#10182b">
   <meta name="description" content="Joc d'anagrames en català: forma tantes paraules com puguis en 3 minuts.">
   <title>Rescat – Anagrames</title>
+  <meta property="og:title" content="Rescat – Anagrames en català">
+  <meta property="og:description" content="Quatre proves de paraules i un repte nou cada dia.">
+  <meta property="og:image" content="https://angelhd1999.github.io/rescat/icons/icon-512.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -30,7 +33,7 @@
     <section class="ladder" id="ladder" aria-label="Escala: una paraula de cada longitud"></section>
 
     <section class="found" aria-label="Paraules trobades">
-      <p class="found-empty" id="found-empty">Troba una paraula de cada longitud per completar l'escala.</p>
+      <p class="found-empty" id="found-empty">Forma paraules de 3 lletres o més. Una de cada longitud completa l'escala.</p>
       <ul class="found-list" id="found-list"></ul>
     </section>
     <p class="last-clue" id="l1-clue" hidden>Totes les lletres: <strong id="l1-clue-word"></strong></p>
@@ -107,6 +110,7 @@
     <div class="card">
       <img class="logo" src="icons/icon.svg" alt="" width="64" height="64">
       <h2 class="card-title" id="start-title">Rescat</h2>
+      <button class="btn btn-primary btn-wide" id="btn-continue" hidden>Continua: <span id="continue-text"></span></button>
       <button class="btn btn-primary btn-wide" id="btn-start">Partida completa</button>
       <button class="btn round-btn daily" id="btn-daily"><strong>Repte del dia<span id="daily-date"></span></strong><span id="daily-text"></span> <em id="daily-streak"></em></button>
       <h3 class="step">O juga una sola prova</h3>
@@ -236,6 +240,7 @@
   <script src="js/level3.js"></script>
   <script src="js/anagrams.js"></script>
   <script src="js/level4.js"></script>
+  <script src="js/progress.js"></script>
   <script src="js/daily.js"></script>
   <script src="js/main.js"></script>
 </body>

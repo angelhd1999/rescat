@@ -133,17 +133,23 @@ const level1 = {
     l1.found = new Set();
     l1.rungs = new Map();
     l1.score = 0;
-    l1.clue = 0;
-    $('l1-clue').hidden = true;
 
-    $('score').textContent = '0';
-    $('found-list').replaceChildren();
-    $('found-empty').hidden = false;
-    $('message').textContent = '';
-    renderLadder();
     l1.selected = [];
-    renderTiles();
     session.start(this, LEVEL1_MS);
+    this.redraw();
+  },
+
+  redraw() {
+    $('score').textContent = l1.score;
+    $('message').textContent = '';
+    $('found-empty').hidden = l1.found.size > 0;
+    $('found-list').replaceChildren(...[...l1.found].reverse()
+      .map(key => wordChip(DICTIONARY.get(key).text, SCORE_TABLE[key.length])));
+    $('l1-clue').hidden = true;
+    l1.clue = 0;
+    this.onTick();
+    renderLadder();
+    renderTiles();
   },
 
   onTick() {
@@ -169,10 +175,16 @@ const level1 = {
     $('end-score').textContent = l1.score;
     $('end-summary').textContent = plural(l1.found.size, 'paraula trobada', 'paraules trobades')
       + (record ? '' : ` · Rècord: ${best}`);
-    $('end-base').textContent = DICTIONARY.get(l1.base).text;
+    $('end-base').replaceChildren(wordLink(DICTIONARY.get(l1.base).text));
     $('end-base').classList.toggle('got', l1.found.has(l1.base));
     $('missed').hidden = missed.length === 0;
-    $('missed-list').replaceChildren(...missed.slice(0, MISSED_SHOWN).map(text => wordChip(text)));
+    $('missed-list').replaceChildren(...missed.slice(0, MISSED_SHOWN).map(text => {
+      const chip = wordChip('');
+      chip.className = `word len-${rungOf(normalise(text).length)}`;
+      chip.append(wordLink(text));
+      return chip;
+    }));
+    progress.mark({ next: 'level2' });
     $('btn-again').hidden = deal.day !== null; // the daily challenge is a single try
     showOverlay('overlay-end');
   },

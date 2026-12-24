@@ -17,7 +17,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm install --no-save --no-package-lock playwright@1
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node tests/run.cjs
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages

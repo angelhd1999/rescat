@@ -15,7 +15,7 @@ const daily = {
 
   finish(points, text) {
     const prev = this.result();
-    if (deal.day === null || prev?.day === deal.day) return;
+    if (deal.day === null || prev?.day >= deal.day) return;
     const streak = prev?.day === deal.day - 1 ? prev.streak + 1 : 1;
     store.set('daily', { day: deal.day, points, text, streak });
   },

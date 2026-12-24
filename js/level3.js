@@ -115,11 +115,8 @@ function startRound() {
   l3.you = null;
   l3.cpu = null;
   l3.revealed = false;
-  $('l3-round').textContent = `Ronda ${l3.rounds.length + 1} · ${L3_TO_WIN} guanyades per passar`;
-  $('l3-message').textContent = '';
-  shuffleL3();
-  renderDuel();
   session.start(level3, L3_ROUND_MS);
+  level3.redraw();
 }
 
 function submitL3() {
@@ -143,6 +140,14 @@ function submitL3() {
   showMessage($('l3-message'), beats(l3.you, l3.cpu) ? 'Vas al davant!' : 'Encara et guanya', 'ok');
 }
 
+function renderRoundLabels() {
+  const number = l3.rounds.length + (l3.revealed ? 0 : 1);
+  $('l3-round').textContent = `Ronda ${number} · ${L3_TO_WIN} guanyades per passar`;
+  $('l3-base').textContent = spelling(l3.base);
+  const over = Math.max(roundsWon(true), roundsWon(false)) === L3_TO_WIN;
+  $('l3-next').textContent = over ? 'Mira el resultat' : 'Següent ronda';
+}
+
 function closeRound() {
   session.stop();
   const { base, you, cpu } = l3;
@@ -151,9 +156,7 @@ function closeRound() {
   l3.rounds.push({ base, you, cpu, won, gain });
   l3.purse += gain;
   l3.revealed = true;
-  $('l3-base').textContent = spelling(base);
-  const over = roundsWon(won) === L3_TO_WIN;
-  $('l3-next').textContent = over ? 'Mira el resultat' : 'Següent ronda';
+  renderRoundLabels();
   renderDuel();
   $('l3-next').focus({ preventScroll: true });
   if (won) showMessage($('l3-message'), `Ronda per a tu! +${gain}`, 'ok', 'big');
@@ -190,6 +193,15 @@ const level3 = {
     startRound();
   },
 
+  waiting: () => l3.revealed,
+
+  redraw() {
+    renderRoundLabels();
+    $('l3-message').textContent = '';
+    shuffleL3();
+    renderDuel();
+  },
+
   onTick() {
     let found = false;
     while (l3.plan.length && l3.plan[0].at <= elapsedL3()) {
@@ -221,13 +233,17 @@ const level3 = {
       record ? 'Nou rècord!' : '',
     ].filter(Boolean).join(' · ');
     $('end3-rounds').replaceChildren(...l3.rounds.map(r => {
-      const text = `${r.you ? spelling(r.you.word) : '—'} contra ${r.cpu ? spelling(r.cpu.word) : '—'}`;
-      const li = element('li', r.won ? '' : 'lost', text);
+      const word = best => (best ? wordLink(spelling(best.word)) : '—');
+      const pair = element('span');
+      pair.append(word(r.you), ' contra ', word(r.cpu));
+      const li = element('li', r.won ? '' : 'lost');
+      li.append(pair);
       li.append(r.won ? element('strong', '', `+${r.gain}`) : element('span', '', 'Perduda'));
       return li;
     }));
     const over = l3.fromLevel1 && !won;
     if (over) l3.summary = finishGame(l3.purse, false);
+    progress.mark(won && l3.fromLevel1 ? { next: 'level4' } : null);
     $('btn-share3').hidden = !over;
     sound.play(won ? 'big' : 'lose');
     $('btn-level4').hidden = !won;

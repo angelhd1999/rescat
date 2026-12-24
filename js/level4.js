@@ -112,10 +112,15 @@ const level4 = {
     l4.rungs = L4_LENGTHS.map(makeRung);
     l4.index = 0;
     l4.rescued = false;
-    $('l4-rescue').disabled = false;
+    l4.selected = [];
+    session.start(this, LEVEL4_MS);
+    this.redraw();
+  },
+
+  redraw() {
+    $('l4-rescue').disabled = l4.rescued;
     $('l4-message').textContent = '';
     loadRung();
-    session.start(this, LEVEL4_MS);
   },
 
   end() {
@@ -130,10 +135,15 @@ const level4 = {
       record ? 'Nou rècord!' : l4.fromLevel1 ? `Rècord: ${store.get('bestTotal', 0)}` : '',
     ].filter(Boolean).join(' · ');
     $('end4-words').replaceChildren(...l4.rungs.map(({ clue, answers, solution, gain }) => {
-      const li = element('li', gain === null ? 'lost' : '', `${clue} → ${solution || answers.join(', ')}`);
+      const pair = element('span');
+      pair.append(wordLink(clue), ' → ');
+      (solution ? [solution] : answers).forEach((word, i) => pair.append(i ? ', ' : '', wordLink(word)));
+      const li = element('li', gain === null ? 'lost' : '');
+      li.append(pair);
       li.append(gain ? element('strong', '', `+${gain}`) : element('span', '', gain === 0 ? 'Rescat' : 'No resolt'));
       return li;
     }));
+    progress.mark(null);
     if (l4.fromLevel1) l4.summary = finishGame(l4.purse, true);
     $('btn-share4').hidden = !l4.fromLevel1;
     sound.play(top ? 'big' : 'lose');

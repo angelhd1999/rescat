@@ -125,6 +125,15 @@ function syncTiles(tilesEl, currentEl, letters, selected) {
 const toggled = (selected, idx) =>
   (selected.includes(idx) ? selected.filter(i => i !== idx) : [...selected, idx]);
 
+/* A word on a result screen, linked to its definition. */
+function wordLink(text) {
+  const a = element('a', 'word-link', text);
+  a.href = `https://ca.wiktionary.org/wiki/${encodeURIComponent(text)}`;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  return a;
+}
+
 /* Shows a short result line that clears itself. */
 function showMessage(el, text, type, tone = type) {
   sound.play(tone);
@@ -159,7 +168,8 @@ function showOverlay(id) {
 
 /* ─── Session: the running level, its clock and pausing ──────────────────── */
 /*
- * A level is { id, name, onKey(event), end() }, optionally with onTick() and urgentMs.
+ * A level is { id, name, onKey(event), redraw(), end() }, optionally with onTick(), urgentMs and
+ * waiting(), true while an answer is showing and the clock must stay stopped.
  * end() runs when the clock reaches zero or the player quits; session.remaining tells which.
  */
 const session = {
@@ -173,11 +183,26 @@ const session = {
   start(level, ms) {
     this.level = level;
     this.remaining = ms;
-    $('level-name').textContent = level.name;
-    for (const el of document.querySelectorAll('.level')) el.hidden = el.id !== level.id;
-    this.renderTimer();
+    this.showLevel();
     this.resume();
     showOverlay(null);
+    progress.mark({ play: level.id });
+  },
+
+  /* Brings back a saved level, paused. */
+  reopen(level, ms) {
+    this.stop();
+    this.level = level;
+    this.remaining = ms;
+    this.showLevel();
+    level.redraw();
+    showOverlay('overlay-pause');
+  },
+
+  showLevel() {
+    $('level-name').textContent = this.level.name;
+    for (const el of document.querySelectorAll('.level')) el.hidden = el.id !== this.level.id;
+    this.renderTimer();
   },
 
   resume() {

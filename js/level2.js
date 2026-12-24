@@ -3,6 +3,7 @@
 const LEVEL2_MS = 4 * 60 * 1000;
 const L2_WORDS = 5;
 const L2_TOPICS_OFFERED = 3;
+const L2_MIN_PURSE = 20; // a poor level 1 must still allow buying a few letters
 const L2_PRACTICE_PURSE = 40; // when played without level 1
 const PRICE = { consonant: 2, vowel: 3 };
 // Tuned so that buying about half the letters still pays for almost every word.
@@ -184,8 +185,9 @@ const level2 = {
   /* purse: points from level 1, or undefined to play this level on its own. */
   chooseTopic(purse) {
     l2.fromLevel1 = purse !== undefined;
-    l2.purse = purse ?? L2_PRACTICE_PURSE;
-    $('topic-purse').textContent = `Tens ${plural(l2.purse, 'punt', 'punts')} per resoldre ${L2_WORDS} paraules en ${LEVEL2_MS / 60000} minuts.`;
+    l2.purse = Math.max(purse ?? L2_PRACTICE_PURSE, L2_MIN_PURSE);
+    $('topic-purse').textContent = `Tens ${plural(l2.purse, 'punt', 'punts')} per resoldre ${L2_WORDS} paraules en ${LEVEL2_MS / 60000} minuts.`
+      + (purse < L2_MIN_PURSE ? ` (Te n'hem regalat ${L2_MIN_PURSE - purse} per començar.)` : '');
     $('topic-rules').replaceChildren(...[
       ['Comprar una consonant', `−${PRICE.consonant}`],
       ['Comprar una vocal', `−${PRICE.vowel}`],
@@ -220,6 +222,13 @@ const level2 = {
     session.start(this, LEVEL2_MS);
   },
 
+  waiting: () => l2.revealed,
+
+  redraw() {
+    $('l2-message').textContent = '';
+    renderLevel2();
+  },
+
   end() {
     for (const text of l2.words.slice(l2.results.length)) l2.results.push({ text, gain: null });
     const solved = l2.results.filter(r => r.gain !== null).length;
@@ -234,6 +243,7 @@ const level2 = {
       li.append(gain === null ? element('span', '', 'No resolta') : element('strong', '', `+${gain}`));
       return li;
     }));
+    progress.mark(l2.fromLevel1 ? { next: 'level3' } : null);
     showOverlay('overlay-end2');
   },
 

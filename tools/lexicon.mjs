@@ -46,8 +46,11 @@ export function eachForm(dicPath, affPath, visit) {
   }
 }
 
-// Valid answers, but never suggested by the game.
-export const NEVER_SUGGEST = /^(puta|putes|puto|merda|merdes|cony|conys|polla|polles|cardar|cardes|carda|follar|folla|folles|collons|collo|teta|tetes|cagar|caga|cagat|cagada|pets?|pixar|pixat|pixa|semen|penis|anal|anus|nazi|nazis|violar|violat|violada|marica|mariques|maricon|porno|orgia|orgasme|mamada|mamar)$/i;
+/** Words that are valid answers but that the game itself must never bring up. */
+export const NOT_SUGGESTED = new Set(
+  readFileSync(new URL('not-suggested.txt', import.meta.url), 'utf8')
+    .split('\n').filter(line => !line.startsWith('#')).join(' ').split(/\s+/).filter(Boolean),
+);
 
 /**
  * Words of 3 to maxLength letters, keyed by tile form. Forms sharing the same tiles (més/mes)

@@ -9,7 +9,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { loadLexicon, NEVER_SUGGEST } from './lexicon.mjs';
+import { loadLexicon, NOT_SUGGESTED } from './lexicon.mjs';
 
 const [dic, aff, freq] = process.argv.slice(2);
 if (!freq) throw new Error('usage: build-dictionary.mjs <index.dic> <index.aff> <frequency list>');
@@ -34,7 +34,7 @@ const commonCounts = [];
 for (const [key, form] of best) {
   const c = count(key);
   if (!baseCounts.some(b => fits(c, b))) continue;
-  if (rankOf(form) < COMMON_RANK && !NEVER_SUGGEST.test(form)) {
+  if (rankOf(form) < COMMON_RANK && !NOT_SUGGESTED.has(form)) {
     common.push(form);
     commonCounts.push([key.length, c]);
   } else rare.push(form);
