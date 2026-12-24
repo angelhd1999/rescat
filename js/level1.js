@@ -2,6 +2,8 @@
 
 const LEVEL1_MS = 3 * 60 * 1000;
 const RUNGS = [3, 4, 5, 6, 7, 8]; // the last rung means "8 or more"
+// In the last minute the all-letters word starts to give itself away: [time left, letters shown].
+const CLUES = [[30 * 1000, 4], [60 * 1000, 2]];
 const MISSED_SHOWN = 14;
 
 const rungOf = length => Math.min(length, RUNGS.at(-1));
@@ -32,6 +34,7 @@ const l1 = {
   found: new Set(), // tile forms
   rungs: new Map(), // rung -> words found
   score: 0,
+  clue: 0,          // letters of the base word given away so far
 };
 
 /* ─── Rendering ──────────────────────────────────────────────────────────── */
@@ -97,10 +100,13 @@ function submitWord() {
   l1.rungs.set(rung, (l1.rungs.get(rung) || 0) + 1);
   l1.score += points;
 
+  let tone = word.length >= 7 ? 'big' : 'ok';
   let message = `+${points}`;
+  if (word === l1.base) $('l1-clue').hidden = true;
   if (word.length === l1.base.length) message = `Totes les lletres! +${points}`;
   if (l1.rungs.size === RUNGS.length && l1.rungs.get(rung) === 1) {
     l1.score += LADDER_BONUS;
+    tone = 'big';
     message += ` · Escala completa! +${LADDER_BONUS}`;
   }
 
@@ -110,7 +116,7 @@ function submitWord() {
   $('score').textContent = l1.score;
   renderLadder();
   setSelected([]);
-  showMessage($('message'), message, 'ok');
+  showMessage($('message'), message, 'ok', tone);
   vibrate(20);
 }
 
@@ -120,13 +126,15 @@ const level1 = {
   name: "L'Escalada",
 
   start() {
-    l1.base = draw('bag', BASE_WORDS);
+    l1.base = deal.draw('bag', BASE_WORDS);
     l1.order = [...l1.base].map((_, i) => i);
     do shuffle(l1.order);
     while (l1.order.map(i => l1.base[i]).join('') === l1.base);
     l1.found = new Set();
     l1.rungs = new Map();
     l1.score = 0;
+    l1.clue = 0;
+    $('l1-clue').hidden = true;
 
     $('score').textContent = '0';
     $('found-list').replaceChildren();
@@ -136,6 +144,14 @@ const level1 = {
     l1.selected = [];
     renderTiles();
     session.start(this, LEVEL1_MS);
+  },
+
+  onTick() {
+    const shown = CLUES.find(([left]) => session.remaining <= left)?.[1] ?? 0;
+    if (shown === l1.clue || l1.found.has(l1.base)) return;
+    l1.clue = shown;
+    $('l1-clue-word').textContent = l1.base.slice(0, shown) + ' _'.repeat(l1.base.length - shown);
+    $('l1-clue').hidden = false;
   },
 
   end() {
@@ -157,6 +173,7 @@ const level1 = {
     $('end-base').classList.toggle('got', l1.found.has(l1.base));
     $('missed').hidden = missed.length === 0;
     $('missed-list').replaceChildren(...missed.slice(0, MISSED_SHOWN).map(text => wordChip(text)));
+    $('btn-again').hidden = deal.day !== null; // the daily challenge is a single try
     showOverlay('overlay-end');
   },
 

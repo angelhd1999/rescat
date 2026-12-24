@@ -65,3 +65,20 @@ export function loadLexicon(dicPath, affPath, freqPath, maxLength) {
   });
   return { best, rankOf };
 }
+
+/**
+ * Forms found in a paper dictionary: infinitives, and nouns and adjectives with their
+ * feminine and plural. In this .aff those inflect through the letter-named suffix groups _E to _L.
+ */
+export function dictionaryForms(dicPath, affPath) {
+  const nominal = new Set();
+  for (const line of readFileSync(dicPath, 'utf8').split('\n')) {
+    const [head, flags = ''] = line.trim().split('/');
+    if (/_[E-L]/.test(flags)) nominal.add(head);
+  }
+  const forms = new Set();
+  eachForm(dicPath, affPath, (form, head) => {
+    if (nominal.has(head) || (form === head && /.[aei]r$/.test(head))) forms.add(form);
+  });
+  return forms;
+}

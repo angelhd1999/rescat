@@ -5,7 +5,8 @@ const L2_WORDS = 5;
 const L2_TOPICS_OFFERED = 3;
 const L2_PRACTICE_PURSE = 40; // when played without level 1
 const PRICE = { consonant: 2, vowel: 3 };
-const SOLVE_BASE = 5;
+// Tuned so that buying about half the letters still pays for almost every word.
+const SOLVE_BASE = 15;
 const SOLVE_PER_HIDDEN = 3;
 const WRONG_COST = 5;
 const KEY_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
@@ -116,7 +117,7 @@ function closeWord(gain) {
   renderLevel2();
   $('l2-next').focus({ preventScroll: true });
   if (gain === null) showMessage($('l2-message'), 'Aquesta se t\'ha escapat', 'err');
-  else showMessage($('l2-message'), `Resolta! +${gain}`, 'ok');
+  else showMessage($('l2-message'), `Resolta! +${gain}`, 'ok', 'big');
 }
 
 function nextWord() {
@@ -196,7 +197,7 @@ const level2 = {
       li.append(element('strong', '', points));
       return li;
     }));
-    $('topic-list').replaceChildren(...shuffle(Object.keys(TOPICS)).slice(0, L2_TOPICS_OFFERED).map(topic => {
+    $('topic-list').replaceChildren(...shuffle(Object.keys(TOPICS), deal.random('topics')).slice(0, L2_TOPICS_OFFERED).map(topic => {
       const btn = element('button', 'btn btn-wide', topic);
       btn.addEventListener('click', () => this.start(topic));
       return btn;
@@ -210,7 +211,7 @@ const level2 = {
     l2.words = [];
     // A bag that refills mid-game could deal the same word twice.
     while (l2.words.length < L2_WORDS) {
-      const word = draw(`topic.${topic}`, TOPICS[topic]);
+      const word = deal.draw(`topic.${topic}`, TOPICS[topic]);
       if (!l2.words.includes(word)) l2.words.push(word);
     }
     l2.index = 0;

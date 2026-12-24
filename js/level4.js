@@ -7,6 +7,7 @@ const L4_LENGTHS = Object.keys(L4_POINTS).map(Number);
 const l4 = {
   fromLevel1: false,
   purse: 0,
+  summary: '',    // text to share
   rungs: [],      // { clue, answers, accepted, solution, gain }; gain stays null until climbed
   index: 0,
   letters: '',    // the clue in tile form
@@ -17,8 +18,8 @@ const l4 = {
 
 /* Entry format: "common words|rarer accepted words" (see js/anagrams.js). */
 function makeRung(length) {
-  const [common, rare = ''] = draw(`anagrams.${length}`, ANAGRAMS[length]).split('|');
-  const [clue, ...answers] = shuffle(common.split(' '));
+  const [common, rare = ''] = deal.draw(`anagrams.${length}`, ANAGRAMS[length]).split('|');
+  const [clue, ...answers] = shuffle(common.split(' '), deal.random(`clue.${length}`));
   const accepted = new Map([...answers, ...rare.split(' ').filter(Boolean)].map(w => [normalise(w), w]));
   return { clue, answers, accepted, solution: '', gain: null };
 }
@@ -133,6 +134,9 @@ const level4 = {
       li.append(gain ? element('strong', '', `+${gain}`) : element('span', '', gain === 0 ? 'Rescat' : 'No resolt'));
       return li;
     }));
+    if (l4.fromLevel1) l4.summary = finishGame(l4.purse, true);
+    $('btn-share4').hidden = !l4.fromLevel1;
+    sound.play(top ? 'big' : 'lose');
     showOverlay('overlay-end4');
   },
 
@@ -158,4 +162,5 @@ $('l4-current').addEventListener('click', e => {
 });
 $('l4-clear').addEventListener('click', () => selectL4([]));
 $('l4-shuffle').addEventListener('click', shuffleL4);
+$('btn-share4').addEventListener('click', e => share(l4.summary, e.currentTarget));
 $('l4-rescue').addEventListener('click', rescue);

@@ -33,6 +33,7 @@
       <p class="found-empty" id="found-empty">Troba una paraula de cada longitud per completar l'escala.</p>
       <ul class="found-list" id="found-list"></ul>
     </section>
+    <p class="last-clue" id="l1-clue" hidden>Totes les lletres: <strong id="l1-clue-word"></strong></p>
 
     <section class="play">
       <p class="message" id="message" role="status"></p>
@@ -104,9 +105,10 @@
 
   <div class="overlay" id="overlay-start" role="dialog" aria-modal="true" aria-labelledby="start-title">
     <div class="card">
-      <img class="logo" src="icons/icon.svg" alt="" width="88" height="88">
+      <img class="logo" src="icons/icon.svg" alt="" width="64" height="64">
       <h2 class="card-title" id="start-title">Rescat</h2>
       <button class="btn btn-primary btn-wide" id="btn-start">Partida completa</button>
+      <button class="btn round-btn daily" id="btn-daily"><strong>Repte del dia<span id="daily-date"></span></strong><span id="daily-text"></span> <em id="daily-streak"></em></button>
       <h3 class="step">O juga una sola prova</h3>
       <button class="btn round-btn" id="btn-start1"><strong>L'Escalada<span>3 min</span></strong>Forma paraules amb les lletres d'una altra.</button>
       <button class="btn round-btn" id="btn-start2"><strong>El penjat<span>4 min</span></strong>Compra lletres i endevina paraules d'un tema.</button>
@@ -118,6 +120,7 @@
         <p class="card-note" id="ladder-note"></p>
       </details>
       <p class="card-note" id="start-best"></p>
+      <button class="btn btn-quiet btn-sound"></button>
     </div>
   </div>
 
@@ -126,7 +129,8 @@
       <h2 class="card-title" id="pause-title">Pausa</h2>
       <p class="card-lead">El rellotge està aturat.</p>
       <button class="btn btn-primary btn-wide" id="btn-resume">Continua</button>
-      <button class="btn btn-wide" id="btn-end">Acaba la partida</button>
+      <button class="btn btn-wide btn-sound"></button>
+      <button class="btn btn-wide" id="btn-end">Acaba la prova</button>
     </div>
   </div>
 
@@ -188,6 +192,7 @@
       <p class="card-lead" id="end3-summary"></p>
       <ul class="results" id="end3-rounds"></ul>
       <button class="btn btn-primary btn-wide" id="btn-level4">Següent: la final</button>
+      <button class="btn btn-wide" id="btn-share3">Comparteix</button>
       <button class="btn btn-primary btn-wide" id="btn-lost">Nova partida</button>
       <button class="btn btn-primary btn-wide" id="btn-rematch">Revenja</button>
       <button class="btn btn-wide btn-home">Inici</button>
@@ -214,6 +219,7 @@
       <p class="end-score"><strong id="end4-score">0</strong> punts</p>
       <p class="card-lead" id="end4-summary"></p>
       <ul class="results" id="end4-words"></ul>
+      <button class="btn btn-wide" id="btn-share4">Comparteix</button>
       <button class="btn btn-primary btn-wide" id="btn-new">Nova partida</button>
       <button class="btn btn-wide btn-home">Inici</button>
     </div>
@@ -221,6 +227,7 @@
 
   <noscript>Aquest joc necessita JavaScript.</noscript>
   <script src="js/core.js"></script>
+  <script src="js/feel.js"></script>
   <script src="js/dictionary-ca.js"></script>
   <script src="js/base-words.js"></script>
   <script src="js/level1.js"></script>
@@ -229,6 +236,7 @@
   <script src="js/level3.js"></script>
   <script src="js/anagrams.js"></script>
   <script src="js/level4.js"></script>
+  <script src="js/daily.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

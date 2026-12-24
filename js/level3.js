@@ -26,6 +26,7 @@ const l3 = {
   you: null,        // best word so far: { word, at }
   cpu: null,
   revealed: false,
+  summary: '',      // text to share when the game ends here
   rounds: [],       // { base, you, cpu, won, gain }
 };
 
@@ -40,7 +41,7 @@ function beats(a, b) {
 }
 
 /* The computer only plays everyday words, the same ones level 1 may suggest. */
-function planRival(base, steps) {
+function planRival(base, steps, random = Math.random) {
   const byLength = new Map();
   for (const [key, { common }] of DICTIONARY) {
     if (!common || !canForm(key, base)) continue;
@@ -50,10 +51,10 @@ function planRival(base, steps) {
   const plan = [];
   for (const [length, from, to, chance] of steps) {
     const words = byLength.get(length);
-    if (!words || Math.random() >= chance) continue;
+    if (!words || random() >= chance) continue;
     plan.push({
-      word: words[Math.floor(Math.random() * words.length)],
-      at: (from + Math.random() * (to - from)) * 1000,
+      word: words[Math.floor(random() * words.length)],
+      at: (from + random() * (to - from)) * 1000,
     });
   }
   return plan;
@@ -107,10 +108,10 @@ function shuffleL3() {
 /* ─── Playing a round ────────────────────────────────────────────────────── */
 function startRound() {
   // Letters already seen in level 1 of this game would be an unfair head start.
-  do l3.base = draw('duel', BASE_WORDS); while (l3.base === l1.base);
+  do l3.base = deal.draw('duel', BASE_WORDS); while (l3.fromLevel1 && l3.base === l1.base);
   l3.order = [...l3.base].map((_, i) => i);
   l3.selected = [];
-  l3.plan = planRival(l3.base, l3.rival.steps);
+  l3.plan = planRival(l3.base, l3.rival.steps, deal.random(`rival.${l3.rounds.length}`));
   l3.you = null;
   l3.cpu = null;
   l3.revealed = false;
@@ -155,7 +156,7 @@ function closeRound() {
   $('l3-next').textContent = over ? 'Mira el resultat' : 'Següent ronda';
   renderDuel();
   $('l3-next').focus({ preventScroll: true });
-  if (won) showMessage($('l3-message'), `Ronda per a tu! +${gain}`, 'ok');
+  if (won) showMessage($('l3-message'), `Ronda per a tu! +${gain}`, 'ok', 'big');
   else showMessage($('l3-message'), `Ronda per a l'ordinador`, 'err');
 }
 
@@ -197,6 +198,7 @@ const level3 = {
     }
     if (!found) return;
     if (l3.cpu.word.length === l3.base.length) { closeRound(); return; }
+    sound.play('rival');
     renderDuel();
   },
 
@@ -224,6 +226,10 @@ const level3 = {
       li.append(r.won ? element('strong', '', `+${r.gain}`) : element('span', '', 'Perduda'));
       return li;
     }));
+    const over = l3.fromLevel1 && !won;
+    if (over) l3.summary = finishGame(l3.purse, false);
+    $('btn-share3').hidden = !over;
+    sound.play(won ? 'big' : 'lose');
     $('btn-level4').hidden = !won;
     $('btn-lost').hidden = won || !l3.fromLevel1;
     $('btn-rematch').hidden = won || l3.fromLevel1;
@@ -254,6 +260,7 @@ $('l3-current').addEventListener('click', e => {
 $('l3-clear').addEventListener('click', () => selectL3([]));
 $('l3-shuffle').addEventListener('click', shuffleL3);
 $('l3-submit').addEventListener('click', submitL3);
+$('btn-share3').addEventListener('click', e => share(l3.summary, e.currentTarget));
 $('l3-next').addEventListener('click', () => {
   if (Math.max(roundsWon(true), roundsWon(false)) === L3_TO_WIN) level3.showResult();
   else startRound();

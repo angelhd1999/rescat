@@ -33,24 +33,56 @@ function recordTotal(points) {
 }
 
 /* ─── Helpers ────────────────────────────────────────────────────────────── */
-function shuffle(arr) {
+function shuffle(arr, random = Math.random) {
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
 }
 
-/* Deals every item once before repeating any. The remainder is saved between games. */
-function draw(key, items) {
-  let bag = store.get(key, []);
-  if (!Array.isArray(bag)) bag = [];
-  bag = bag.filter(item => items.includes(item));
-  if (bag.length === 0) bag = shuffle([...items]);
-  const item = bag.pop();
-  store.set(key, bag);
-  return item;
+/* Small seeded generator (FNV-1a hash into mulberry32): the same label always gives the same sequence. */
+function seeded(label) {
+  let h = 2166136261;
+  for (const ch of label) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+  return () => {
+    h = (h + 0x6D2B79F5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
+
+/* Chooses the puzzles. In the daily challenge (day set) everyone must get the same ones. */
+const DRAWS_PER_DAY = 6; // no round draws more than this from one list
+const deal = {
+  day: null,
+  counts: {},
+
+  reset(day = null) {
+    this.day = day;
+    this.counts = {};
+  },
+
+  random(label) {
+    return this.day === null ? Math.random : seeded(`${this.day}.${label}`);
+  },
+
+  /* Deals every item once before repeating any. In normal games the remainder is saved. */
+  draw(key, items) {
+    if (this.day !== null) {
+      const n = this.counts[key] = (this.counts[key] ?? -1) + 1;
+      return shuffle([...items], seeded(key))[(this.day * DRAWS_PER_DAY + n) % items.length];
+    }
+    let bag = store.get(key, []);
+    if (!Array.isArray(bag)) bag = [];
+    bag = bag.filter(item => items.includes(item));
+    if (bag.length === 0) bag = shuffle([...items]);
+    const item = bag.pop();
+    store.set(key, bag);
+    return item;
+  },
+};
 
 function vibrate(pattern) {
   navigator.vibrate?.(pattern);
@@ -94,7 +126,8 @@ const toggled = (selected, idx) =>
   (selected.includes(idx) ? selected.filter(i => i !== idx) : [...selected, idx]);
 
 /* Shows a short result line that clears itself. */
-function showMessage(el, text, type) {
+function showMessage(el, text, type, tone = type) {
+  sound.play(tone);
   el.textContent = text;
   el.className = `message ${type}`;
   clearTimeout(showMessage.timeout);
@@ -118,6 +151,7 @@ function showOverlay(id) {
   for (const el of document.querySelectorAll('.overlay')) el.hidden = el.id !== id;
   $('game').inert = Boolean(id);
   if (id) {
+    wakeLock.release();
     $(id).scrollTop = 0;
     $(id).querySelector('.btn-primary:not([hidden]), .btn:not([hidden])')?.focus({ preventScroll: true });
   }
@@ -134,6 +168,7 @@ const session = {
   remaining: 0,
   lastTick: 0,
   ticker: 0,
+  shownSecs: 0,
 
   start(level, ms) {
     this.level = level;
@@ -150,6 +185,9 @@ const session = {
     this.lastTick = performance.now();
     clearInterval(this.ticker);
     this.ticker = setInterval(() => this.tick(), 200);
+    wakeLock.hold();
+    // Gives the phone's back gesture something to undo, so it pauses instead of leaving.
+    if (history.state !== 'playing') history.pushState('playing', '');
   },
 
   stop() {
@@ -181,6 +219,8 @@ const session = {
 
   renderTimer() {
     const secs = Math.ceil(this.remaining / 1000);
+    if (secs !== this.shownSecs && secs > 0 && secs <= 5) sound.play('tick');
+    this.shownSecs = secs;
     $('timer').textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     $('btn-pause').classList.toggle('urgent', this.remaining <= (this.level.urgentMs ?? URGENT_MS));
   },
