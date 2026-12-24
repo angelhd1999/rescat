@@ -19,13 +19,14 @@
         <span class="stat-label">Punts</span>
         <span class="stat-value" id="score">0</span>
       </div>
-      <h1 class="brand">Rescat</h1>
+      <h1 class="brand">Rescat <span id="level-name"></span></h1>
       <button class="stat stat-time" id="btn-pause" aria-label="Pausa">
         <span class="stat-label">Pausa <span aria-hidden="true">❚❚</span></span>
         <span class="stat-value" id="timer">3:00</span>
       </button>
     </header>
 
+    <div class="level" id="level1">
     <section class="ladder" id="ladder" aria-label="Escala: una paraula de cada longitud"></section>
 
     <section class="found" aria-label="Paraules trobades">
@@ -43,19 +44,47 @@
         <button class="btn btn-primary" id="btn-submit">Confirma</button>
       </div>
     </section>
+    </div>
+
+    <div class="level" id="level2" hidden>
+      <p class="round" id="l2-round"></p>
+      <section class="board-area">
+        <div class="board" id="l2-board" role="img"></div>
+        <p class="prize" id="l2-prize"></p>
+      </section>
+      <section class="play">
+        <p class="message" id="l2-message" role="status"></p>
+        <p class="mode" id="l2-mode"></p>
+        <div class="keys" id="l2-keys" aria-label="Teclat"></div>
+        <div class="controls controls-2" id="l2-buy">
+          <button class="btn" id="l2-pass">Passa</button>
+          <button class="btn btn-primary" id="l2-solve">Resol la paraula</button>
+        </div>
+        <div class="controls" id="l2-solving" hidden>
+          <button class="btn" id="l2-cancel">Torna</button>
+          <button class="btn" id="l2-back">Esborra</button>
+          <button class="btn btn-primary" id="l2-submit">Confirma</button>
+        </div>
+        <button class="btn btn-primary" id="l2-next" hidden></button>
+      </section>
+    </div>
   </main>
 
   <div class="overlay" id="overlay-start" role="dialog" aria-modal="true" aria-labelledby="start-title">
     <div class="card">
       <img class="logo" src="icons/icon.svg" alt="" width="88" height="88">
       <h2 class="card-title" id="start-title">Rescat</h2>
+      <h3 class="step">1. L'Escalada</h3>
       <p class="card-lead">Tens 3 minuts per formar paraules de 3 lletres o més. N'hi ha una que fa servir totes les lletres.</p>
       <table class="scores">
         <caption>Punts segons la longitud</caption>
         <tbody id="score-table"></tbody>
       </table>
       <p class="card-note" id="ladder-note"></p>
+      <h3 class="step">2. El penjat</h3>
+      <p class="card-lead">Tria un tema i gasta els punts comprant lletres per endevinar paraules.</p>
       <button class="btn btn-primary btn-wide" id="btn-start">Comença</button>
+      <button class="btn btn-wide" id="btn-start2">Juga només El penjat</button>
       <p class="card-note" id="start-best"></p>
     </div>
   </div>
@@ -79,13 +108,39 @@
         <h3 class="missed-title">També hi havia</h3>
         <ul class="found-list missed-list" id="missed-list"></ul>
       </div>
-      <button class="btn btn-primary btn-wide" id="btn-again">Nova partida</button>
+      <button class="btn btn-primary btn-wide" id="btn-level2">Següent: El penjat</button>
+      <button class="btn btn-wide" id="btn-again">Repeteix L'Escalada</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-topic" role="dialog" aria-modal="true" aria-labelledby="topic-title" hidden>
+    <div class="card">
+      <h2 class="card-title" id="topic-title">El penjat</h2>
+      <p class="card-lead" id="topic-purse"></p>
+      <ul class="rules" id="topic-rules"></ul>
+      <h3 class="step">Tria un tema</h3>
+      <div id="topic-list"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-end2" role="dialog" aria-modal="true" aria-labelledby="end2-title" hidden>
+    <div class="card">
+      <h2 class="card-title" id="end2-title"></h2>
+      <p class="end-score"><strong id="end2-score">0</strong> punts</p>
+      <p class="card-lead" id="end2-summary"></p>
+      <ul class="results" id="end2-words"></ul>
+      <button class="btn btn-primary btn-wide" id="btn-new">Nova partida</button>
+      <button class="btn btn-wide" id="btn-home">Inici</button>
     </div>
   </div>
 
   <noscript>Aquest joc necessita JavaScript.</noscript>
+  <script src="js/core.js"></script>
   <script src="js/dictionary-ca.js"></script>
   <script src="js/base-words.js"></script>
-  <script src="js/game.js"></script>
+  <script src="js/level1.js"></script>
+  <script src="js/topics.js"></script>
+  <script src="js/level2.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

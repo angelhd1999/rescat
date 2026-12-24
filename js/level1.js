@@ -1,0 +1,205 @@
+/* Level 1, L'Escalada: form words of every length from the letters of a base word. */
+
+const LEVEL1_MS = 3 * 60 * 1000;
+const RUNGS = [3, 4, 5, 6, 7, 8]; // the last rung means "8 or more"
+const MISSED_SHOWN = 14;
+
+const rungOf = length => Math.min(length, RUNGS.at(-1));
+const rungLabel = rung => (rung === RUNGS.at(-1) ? `${rung}+` : String(rung));
+
+/* ─── Dictionary ─────────────────────────────────────────────────────────── */
+/* key (tile form) -> { text: correct spelling, common: may be shown as missed } */
+const DICTIONARY = new Map();
+for (const [words, common] of [[DICTIONARY_COMMON, true], [DICTIONARY_RARE, false]]) {
+  for (const text of words.split(' ')) DICTIONARY.set(normalise(text), { text, common });
+}
+
+function canForm(word, base) {
+  const counts = {};
+  for (const ch of base) counts[ch] = (counts[ch] || 0) + 1;
+  for (const ch of word) {
+    if (!counts[ch]) return false;
+    counts[ch]--;
+  }
+  return true;
+}
+
+/* ─── State ──────────────────────────────────────────────────────────────── */
+const l1 = {
+  base: '',
+  order: [],        // display order: indices into base
+  selected: [],     // indices into base, in typing order
+  found: new Set(), // tile forms
+  rungs: new Map(), // rung -> words found
+  score: 0,
+};
+
+/* ─── Rendering ──────────────────────────────────────────────────────────── */
+function renderLadder() {
+  $('ladder').replaceChildren(...RUNGS.map(rung => {
+    const n = l1.rungs.get(rung) || 0;
+    const el = element('div', n ? 'rung done' : 'rung');
+    el.append(element('span', 'rung-len', rungLabel(rung)), element('span', 'rung-count', String(n)));
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', `${rungLabel(rung)} lletres: ${plural(n, 'paraula', 'paraules')}`);
+    return el;
+  }));
+}
+
+function renderTiles() {
+  $('tiles').replaceChildren(...l1.order.map(idx => {
+    const used = l1.selected.includes(idx);
+    const el = element('button', used ? 'tile used' : 'tile', l1.base[idx]);
+    el.dataset.idx = idx;
+    el.setAttribute('aria-pressed', used);
+    return el;
+  }));
+}
+
+/* Updates tiles in place so a fast second tap never lands on a replaced element. */
+function renderSelection() {
+  for (const el of $('tiles').children) {
+    const used = l1.selected.includes(Number(el.dataset.idx));
+    el.classList.toggle('used', used);
+    el.setAttribute('aria-pressed', used);
+  }
+  const letters = l1.selected.map((idx, pos) => {
+    const el = element('button', 'letter', l1.base[idx]);
+    el.dataset.pos = pos;
+    el.setAttribute('aria-label', `Treu ${l1.base[idx]}`);
+    return el;
+  });
+  $('current').replaceChildren(...(letters.length ? letters : [element('span', 'hint', 'Toca les lletres')]));
+  $('btn-clear').disabled = letters.length === 0;
+  $('btn-submit').disabled = letters.length < 3;
+}
+
+function wordChip(text, points) {
+  const el = element('li', `word len-${rungOf(normalise(text).length)}`, text);
+  if (points !== undefined) el.append(element('span', 'word-points', String(points)));
+  return el;
+}
+
+/* ─── Building a word ────────────────────────────────────────────────────── */
+function setSelected(selected) {
+  l1.selected = selected;
+  renderSelection();
+}
+
+function toggleTile(idx) {
+  if (!session.running) return;
+  setSelected(l1.selected.includes(idx)
+    ? l1.selected.filter(i => i !== idx)
+    : [...l1.selected, idx]);
+}
+
+function rejection(word) {
+  if (word.length < 3) return 'Mínim 3 lletres';
+  if (l1.found.has(word)) return 'Ja la tens!';
+  if (!DICTIONARY.has(word)) return 'No és al diccionari';
+  return null;
+}
+
+function submitWord() {
+  if (!session.running || l1.selected.length === 0) return;
+  const word = l1.selected.map(i => l1.base[i]).join('');
+
+  const error = rejection(word);
+  if (error) {
+    wrong($('message'), $('current'), error);
+    return;
+  }
+
+  const points = SCORE_TABLE[word.length];
+  const rung = rungOf(word.length);
+  l1.found.add(word);
+  l1.rungs.set(rung, (l1.rungs.get(rung) || 0) + 1);
+  l1.score += points;
+
+  let message = `+${points}`;
+  if (word.length === l1.base.length) message = `Totes les lletres! +${points}`;
+  if (l1.rungs.size === RUNGS.length && l1.rungs.get(rung) === 1) {
+    l1.score += LADDER_BONUS;
+    message += ` · Escala completa! +${LADDER_BONUS}`;
+  }
+
+  $('found-empty').hidden = true;
+  $('found-list').prepend(wordChip(DICTIONARY.get(word).text, points));
+  $('found-list').parentElement.scrollTop = 0;
+  $('score').textContent = l1.score;
+  renderLadder();
+  setSelected([]);
+  showMessage($('message'), message, 'ok');
+  vibrate(20);
+}
+
+/* ─── Game flow ──────────────────────────────────────────────────────────── */
+const level1 = {
+  id: 'level1',
+  name: "L'Escalada",
+
+  start() {
+    l1.base = draw('bag', BASE_WORDS);
+    l1.order = [...l1.base].map((_, i) => i);
+    do shuffle(l1.order);
+    while (l1.order.map(i => l1.base[i]).join('') === l1.base);
+    l1.found = new Set();
+    l1.rungs = new Map();
+    l1.score = 0;
+
+    $('score').textContent = '0';
+    $('found-list').replaceChildren();
+    $('found-empty').hidden = false;
+    $('message').textContent = '';
+    renderLadder();
+    renderTiles();
+    setSelected([]);
+    session.start(this, LEVEL1_MS);
+  },
+
+  end() {
+    const best = store.get('best', 0);
+    const record = l1.score > best;
+    if (record) store.set('best', l1.score);
+
+    const missed = [];
+    for (const [key, { text, common }] of DICTIONARY) {
+      if (common && key !== l1.base && !l1.found.has(key) && canForm(key, l1.base)) missed.push(text);
+    }
+    missed.sort((a, b) => b.length - a.length || a.localeCompare(b, 'ca'));
+
+    $('end-title').textContent = record ? 'Nou rècord!' : session.remaining > 0 ? 'Final' : 'Temps!';
+    $('end-score').textContent = l1.score;
+    $('end-summary').textContent = plural(l1.found.size, 'paraula trobada', 'paraules trobades')
+      + (record ? '' : ` · Rècord: ${best}`);
+    $('end-base').textContent = DICTIONARY.get(l1.base).text;
+    $('end-base').classList.toggle('got', l1.found.has(l1.base));
+    $('missed').hidden = missed.length === 0;
+    $('missed-list').replaceChildren(...missed.slice(0, MISSED_SHOWN).map(text => wordChip(text)));
+    showOverlay('overlay-end');
+  },
+
+  onKey(e) {
+    if (e.key === 'Enter') submitWord();
+    else if (e.key === 'Backspace') setSelected(l1.selected.slice(0, -1));
+    else if (e.key === 'Escape') setSelected([]);
+    else {
+      const ch = normalise(e.key);
+      const idx = l1.order.find(i => l1.base[i] === ch && !l1.selected.includes(i));
+      if (idx !== undefined) toggleTile(idx);
+    }
+  },
+};
+
+/* ─── Input ──────────────────────────────────────────────────────────────── */
+$('tiles').addEventListener('click', e => {
+  const tile = e.target.closest('.tile');
+  if (tile) toggleTile(Number(tile.dataset.idx));
+});
+$('current').addEventListener('click', e => {
+  const letter = e.target.closest('.letter');
+  if (letter) setSelected(l1.selected.filter((_, pos) => pos !== Number(letter.dataset.pos)));
+});
+$('btn-clear').addEventListener('click', () => setSelected([]));
+$('btn-shuffle').addEventListener('click', () => { shuffle(l1.order); renderTiles(); });
+$('btn-submit').addEventListener('click', submitWord);
