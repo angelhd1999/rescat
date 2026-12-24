@@ -110,7 +110,7 @@ const assert = require('assert');
         }
       return [document.documentElement.scrollWidth, Math.round($('l2-buy').getBoundingClientRect().bottom), bad];
     });
-    console.log(w, h, JSON.stringify(r));
+    assert.deepEqual([r[0] <= w, r[1] <= h, r[2]], [true, true, []], `layout at ${w}x${h}: ${JSON.stringify(r)}`);
     if (w == 320) {
       await p.evaluate(() => {
         l2.words = ['arc de Sant Martí'];
