@@ -47,31 +47,14 @@ function renderLadder() {
 }
 
 function renderTiles() {
-  $('tiles').replaceChildren(...l1.order.map(idx => {
-    const used = l1.selected.includes(idx);
-    const el = element('button', used ? 'tile used' : 'tile', l1.base[idx]);
-    el.dataset.idx = idx;
-    el.setAttribute('aria-pressed', used);
-    return el;
-  }));
+  buildTiles($('tiles'), l1.base, l1.order);
+  renderSelection();
 }
 
-/* Updates tiles in place so a fast second tap never lands on a replaced element. */
 function renderSelection() {
-  for (const el of $('tiles').children) {
-    const used = l1.selected.includes(Number(el.dataset.idx));
-    el.classList.toggle('used', used);
-    el.setAttribute('aria-pressed', used);
-  }
-  const letters = l1.selected.map((idx, pos) => {
-    const el = element('button', 'letter', l1.base[idx]);
-    el.dataset.pos = pos;
-    el.setAttribute('aria-label', `Treu ${l1.base[idx]}`);
-    return el;
-  });
-  $('current').replaceChildren(...(letters.length ? letters : [element('span', 'hint', 'Toca les lletres')]));
-  $('btn-clear').disabled = letters.length === 0;
-  $('btn-submit').disabled = letters.length < 3;
+  syncTiles($('tiles'), $('current'), l1.base, l1.selected);
+  $('btn-clear').disabled = l1.selected.length === 0;
+  $('btn-submit').disabled = l1.selected.length < 3;
 }
 
 function wordChip(text, points) {
@@ -88,9 +71,7 @@ function setSelected(selected) {
 
 function toggleTile(idx) {
   if (!session.running) return;
-  setSelected(l1.selected.includes(idx)
-    ? l1.selected.filter(i => i !== idx)
-    : [...l1.selected, idx]);
+  setSelected(toggled(l1.selected, idx));
 }
 
 function rejection(word) {
@@ -152,8 +133,8 @@ const level1 = {
     $('found-empty').hidden = false;
     $('message').textContent = '';
     renderLadder();
+    l1.selected = [];
     renderTiles();
-    setSelected([]);
     session.start(this, LEVEL1_MS);
   },
 

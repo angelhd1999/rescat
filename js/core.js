@@ -25,6 +25,13 @@ const store = {
   },
 };
 
+/* Best total of a full game (one that began at level 1). Returns whether this beats it. */
+function recordTotal(points) {
+  const record = points > store.get('bestTotal', 0);
+  if (record) store.set('bestTotal', points);
+  return record;
+}
+
 /* ─── Helpers ────────────────────────────────────────────────────────────── */
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -55,6 +62,36 @@ function element(tag, className, text) {
   if (text !== undefined) el.textContent = text;
   return el;
 }
+
+/* ─── Letter tiles ───────────────────────────────────────────────────────── */
+/* order: indices into letters, in display order. */
+function buildTiles(tilesEl, letters, order) {
+  tilesEl.replaceChildren(...order.map(idx => {
+    const el = element('button', 'tile', letters[idx]);
+    el.dataset.idx = idx;
+    return el;
+  }));
+}
+
+/* Updates tiles in place so a fast second tap never lands on a replaced element. */
+function syncTiles(tilesEl, currentEl, letters, selected) {
+  for (const el of tilesEl.children) {
+    const used = selected.includes(Number(el.dataset.idx));
+    el.classList.toggle('used', used);
+    el.setAttribute('aria-pressed', used);
+  }
+  const chosen = selected.map((idx, pos) => {
+    const el = element('button', 'letter', letters[idx]);
+    el.dataset.pos = pos;
+    el.setAttribute('aria-label', `Treu ${letters[idx]}`);
+    return el;
+  });
+  currentEl.replaceChildren(...(chosen.length ? chosen : [element('span', 'hint', 'Toca les lletres')]));
+}
+
+/* Adds the tile, or takes it back if it was already used. */
+const toggled = (selected, idx) =>
+  (selected.includes(idx) ? selected.filter(i => i !== idx) : [...selected, idx]);
 
 /* Shows a short result line that clears itself. */
 function showMessage(el, text, type) {

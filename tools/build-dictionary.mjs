@@ -9,7 +9,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { eachForm, normalise } from './lexicon.mjs';
+import { loadLexicon, NEVER_SUGGEST } from './lexicon.mjs';
 
 const [dic, aff, freq] = process.argv.slice(2);
 if (!freq) throw new Error('usage: build-dictionary.mjs <index.dic> <index.aff> <frequency list>');
@@ -18,8 +18,6 @@ const root = new URL('../', import.meta.url);
 const bases = vm.runInNewContext(readFileSync(new URL('js/base-words.js', root), 'utf8') + ';BASE_WORDS');
 
 const COMMON_RANK = 20000; // words this frequent may be shown as "missed"
-// Valid answers, but never suggested by the game.
-const NEVER_SUGGEST = /^(puta|putes|puto|merda|merdes|cony|conys|polla|polles|cardar|cardes|carda|follar|folla|folles|collons|collo|teta|tetes|cagar|caga|cagat|cagada|pets?|pixar|pixat|pixa|semen|penis|anal|anus|nazi|nazis|violar|violat|violada|marica|mariques|maricon|porno|orgia|orgasme|mamada|mamar)$/i;
 
 const count = word => {
   const c = {};
@@ -29,17 +27,7 @@ const count = word => {
 const baseCounts = bases.map(count);
 const fits = (w, base) => Object.entries(w).every(([ch, n]) => (base[ch] ?? 0) >= n);
 
-const rank = new Map(readFileSync(freq, 'utf8').split('\n').map((l, i) => [l.split(' ')[0], i]));
-const rankOf = w => rank.get(w) ?? Infinity;
-
-// Forms sharing the same tiles (més/mes) collapse into the most frequent spelling.
-const best = new Map();
-eachForm(dic, aff, form => {
-  const key = normalise(form);
-  if (key.length < 3 || key.length > 10) return;
-  const prev = best.get(key);
-  if (prev === undefined || rankOf(form) < rankOf(prev)) best.set(key, form);
-});
+const { best, rankOf } = loadLexicon(dic, aff, freq, 10);
 
 const common = [], rare = [];
 const commonCounts = [];

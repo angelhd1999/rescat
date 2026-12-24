@@ -136,6 +136,7 @@ button {
 .btn-primary:active { background: var(--orange-deep); }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn-wide { width: 100%; margin-top: 10px; }
+.card-title + .btn-wide { margin-top: 20px; }
 
 /* ─── Level 2: El penjat ───────────────────────────────────────────────── */
 .round { text-align: center; color: var(--muted); }
@@ -175,6 +176,27 @@ button {
 .key.miss { background: var(--panel); color: #71809f; opacity: 1; }
 .controls-2 { grid-template-columns: 1fr 2fr; }
 
+/* ─── Level 3: L'anagrama ascendent ────────────────────────────────────── */
+/* Rungs are listed 3 to 7 but drawn bottom to top, each one wider: you climb. */
+.climb { flex: 1; min-height: 0; list-style: none; display: flex; flex-direction: column-reverse; justify-content: center; gap: 6px; }
+.climb li {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: calc(52% + var(--step) * 12%);
+  margin: 0 auto;
+  padding: 0 12px;
+  height: 44px; min-height: 0; flex-shrink: 1;
+  border: 1.5px dashed var(--line); border-radius: 8px;
+  color: var(--muted); font-weight: 700;
+}
+.climb li.now { border: 2px solid var(--orange); color: var(--text); }
+.climb li.done { background: var(--orange); border: 1.5px solid var(--orange); color: var(--ink); }
+.climb li.rescued { background: var(--panel); border: 1.5px solid var(--panel); color: var(--text); }
+.climb-points { font-size: 14px; font-weight: 500; }
+.clue { text-align: center; color: var(--muted); }
+.clue strong { display: block; font-size: 30px; line-height: 1.2; font-weight: 800; color: var(--text); }
+.tiles-row { flex-wrap: nowrap; gap: 6px; }
+.tiles-row .tile { flex: 0 1 60px; min-width: 0; }
+
 /* ─── Overlays ─────────────────────────────────────────────────────────── */
 .overlay {
   position: fixed; inset: 0; z-index: 10;
@@ -210,6 +232,12 @@ button {
 .rules { list-style: none; text-align: left; border-radius: 10px; background: var(--panel); padding: 10px 14px; }
 .rules li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
 .rules strong { white-space: nowrap; }
+.rules-text li { display: block; padding: 5px 0; }
+.round-btn { display: block; width: 100%; margin-top: 8px; padding: 10px 14px; text-align: left; font-weight: 400; font-size: 15px; color: var(--muted); }
+.round-btn strong { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; color: var(--text); }
+.round-btn span { font-size: 14px; font-weight: 500; color: var(--muted); }
+.scoring { margin-top: 14px; }
+.scoring summary { padding: 8px; color: var(--muted); cursor: pointer; }
 .results { list-style: none; text-align: left; margin-bottom: 10px; }
 .results li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
 .results strong { color: var(--ok); }

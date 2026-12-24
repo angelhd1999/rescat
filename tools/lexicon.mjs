@@ -45,3 +45,23 @@ export function eachForm(dicPath, affPath, visit) {
     }
   }
 }
+
+// Valid answers, but never suggested by the game.
+export const NEVER_SUGGEST = /^(puta|putes|puto|merda|merdes|cony|conys|polla|polles|cardar|cardes|carda|follar|folla|folles|collons|collo|teta|tetes|cagar|caga|cagat|cagada|pets?|pixar|pixat|pixa|semen|penis|anal|anus|nazi|nazis|violar|violat|violada|marica|mariques|maricon|porno|orgia|orgasme|mamada|mamar)$/i;
+
+/**
+ * Words of 3 to maxLength letters, keyed by tile form. Forms sharing the same tiles (més/mes)
+ * collapse into the most frequent spelling. rankOf() is Infinity for words off the frequency list.
+ */
+export function loadLexicon(dicPath, affPath, freqPath, maxLength) {
+  const rank = new Map(readFileSync(freqPath, 'utf8').split('\n').map((l, i) => [l.split(' ')[0], i]));
+  const rankOf = w => rank.get(w) ?? Infinity;
+  const best = new Map();
+  eachForm(dicPath, affPath, form => {
+    const key = normalise(form);
+    if (key.length < 3 || key.length > maxLength) return;
+    const prev = best.get(key);
+    if (prev === undefined || rankOf(form) < rankOf(prev)) best.set(key, form);
+  });
+  return { best, rankOf };
+}

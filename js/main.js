@@ -9,11 +9,15 @@ function showStart() {
 }
 
 $('btn-start').addEventListener('click', () => level1.start());
+$('btn-start1').addEventListener('click', () => level1.start());
 $('btn-start2').addEventListener('click', () => level2.chooseTopic());
 $('btn-again').addEventListener('click', () => level1.start());
 $('btn-level2').addEventListener('click', () => level2.chooseTopic(l1.score));
+$('btn-start3').addEventListener('click', () => level3.intro());
+$('btn-level3').addEventListener('click', () => level3.intro(l2.purse, l2.fromLevel1));
+$('btn-final').addEventListener('click', () => level3.start());
 $('btn-new').addEventListener('click', () => level1.start());
-$('btn-home').addEventListener('click', showStart);
+for (const el of document.querySelectorAll('.btn-home')) el.addEventListener('click', showStart);
 
 $('btn-pause').addEventListener('click', () => session.pause());
 $('btn-resume').addEventListener('click', () => { session.resume(); showOverlay(null); });

@@ -223,14 +223,11 @@ const level2 = {
     for (const text of l2.words.slice(l2.results.length)) l2.results.push({ text, gain: null });
     const solved = l2.results.filter(r => r.gain !== null).length;
     // Practice games start with free points, so only full games set the record.
-    const best = store.get('bestTotal', 0);
-    const record = l2.fromLevel1 && l2.purse > best;
-    if (record) store.set('bestTotal', l2.purse);
+    if (l2.fromLevel1) recordTotal(l2.purse);
 
-    $('end2-title').textContent = record ? 'Nou rècord!' : session.remaining > 0 ? 'Final' : 'Temps!';
+    $('end2-title').textContent = session.remaining > 0 ? 'Final' : 'Temps!';
     $('end2-score').textContent = l2.purse;
-    $('end2-summary').textContent = `${solved} de ${L2_WORDS} paraules resoltes`
-      + (l2.fromLevel1 && !record ? ` · Rècord: ${best}` : '');
+    $('end2-summary').textContent = `${solved} de ${L2_WORDS} paraules resoltes`;
     $('end2-words').replaceChildren(...l2.results.map(({ text, gain }) => {
       const li = element('li', gain === null ? 'lost' : '', text);
       li.append(gain === null ? element('span', '', 'No resolta') : element('strong', '', `+${gain}`));
