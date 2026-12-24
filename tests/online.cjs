@@ -127,6 +127,8 @@ function relay(ws) {
   await until(carla, () => /de veritat/.test($('on-message').textContent) && !$('on-write').hidden);
   await write(carla, 'tramuixa');
   await write(dani, 'xiribeca');
+  await anna.fill('#on-input', 'Gorf');
+  assert.equal(await anna.textContent('#on-headword'), 'gorf'); // the entry follows what is typed
   await write(anna, 'gorfalina');
   await Promise.all(all.map(p => phase(p, 'vote')));
   const options = await biel.locator('.option').evaluateAll(els => els.map(el => el.firstChild.textContent));
@@ -147,6 +149,8 @@ function relay(ws) {
   await Promise.all(all.map(p => phase(p, 'result')));
   const after = await anna.evaluate(() => host.view.players.map(p => p.score));
   const byName = Object.fromEntries((await anna.evaluate(() => host.view.players.map(p => p.name))).map((n, i) => [n, after[i] - before[i]]));
+  assert.equal(await dani.textContent('#on-headword'), real);
+  assert(/Has trobat la de veritat: \+10\. Has enganyat Anna: \+5/.test(await biel.textContent('#on-help')));
   assert.deepEqual(byName, { Anna: 5, Biel: 15, [names.find(n => /^Biel /.test(n))]: 10, Dani: 5 });
 
   // The host's phone reloads and the match goes on
@@ -169,6 +173,9 @@ function relay(ws) {
     });
   }
   await Promise.all([anna, biel, carla].map(p => until(p, () => !$('overlay-podium').hidden)));
+  assert.equal(await anna.locator('#podium-list .place-1').count() > 0, true);
+  await until(biel, () => document.querySelector('.confetti'));
+  await until(biel, () => !document.querySelector('.confetti')); // it cleans up after itself
   await anna.tap('#btn-same-room');
   await Promise.all([anna, biel, carla].map(p => until(p, () => !$('overlay-room').hidden)));
 

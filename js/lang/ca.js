@@ -106,5 +106,6 @@ const T = {
   lettersOnly: 'Només lletres, mínim 3', voteHelp: 'Quina és la paraula de veritat?', yours: 'La teva', voted: 'Vot enviat',
   waitOthers: 'Esperant els altres…', noWord: 'Cap paraula', longest: 'La més llarga', realWord: 'La de veritat', madeUpBy: names => `Inventada per ${names}`, fromGame: 'Trampa del joc',
   votesOf: names => `Hi han votat: ${names}`, nobody: 'Cap vot', hostNext: name => `Esperant que ${name} continuï`,
+  foundReal: n => `Has trobat la de veritat: +${n}`, fooled: (names, n) => `Has enganyat ${names}: +${n}`, noGain: 'Aquesta vegada, cap punt',
   ranking: 'Classificació', winner: name => `Guanya ${name}!`, youWin: 'Has guanyat!', tie: 'Empat!', sameRoom: 'Una altra partida',
 };

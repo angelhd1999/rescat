@@ -151,7 +151,8 @@ const level4 = {
     $('btn-new').hidden = !l4.fromLevel1;
     $('btn-again4').hidden = l4.fromLevel1;
     $('btn-share4').hidden = !l4.fromLevel1;
-    sound.play(top ? 'big' : 'lose');
+    sound.play(top ? 'win' : 'lose');
+    if (top) celebrate();
     showOverlay('overlay-end4');
   },
 

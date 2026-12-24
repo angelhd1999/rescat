@@ -97,5 +97,6 @@ const T = {
   lettersOnly: 'Solo letras, mínimo 3', voteHelp: '¿Cuál es la palabra de verdad?', yours: 'La tuya', voted: 'Voto enviado',
   waitOthers: 'Esperando a los demás…', noWord: 'Ninguna palabra', longest: 'La más larga', realWord: 'La de verdad', madeUpBy: names => `Inventada por ${names}`, fromGame: 'Trampa del juego',
   votesOf: names => `La han votado: ${names}`, nobody: 'Ningún voto', hostNext: name => `Esperando a que ${name} continúe`,
+  foundReal: n => `Has encontrado la de verdad: +${n}`, fooled: (names, n) => `Has engañado a ${names}: +${n}`, noGain: 'Esta vez, ningún punto',
   ranking: 'Clasificación', winner: name => `¡Gana ${name}!`, youWin: '¡Has ganado!', tie: '¡Empate!', sameRoom: 'Otra partida',
 };

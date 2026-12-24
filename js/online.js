@@ -479,11 +479,13 @@ const online = {
       wrong($('on-message'), $('on-write'), T.isReal);
     }
     const sent = phase === 'write' && this.answer;
-    $('on-definition').hidden = !view.definition;
+    $('on-entry').hidden = !view.definition;
     $('on-definition').textContent = view.definition;
     $('on-help').textContent = {
       word: T.wordHelp(LONGEST_BONUS), write: T.writeHelp, vote: T.voteHelp, result: '',
     }[phase];
+    $('level5').classList.toggle('sent', Boolean(sent));
+    this.renderHeadword();
     $('on-write').hidden = phase !== 'write' || Boolean(sent);
     $('on-letters').hidden = phase !== 'word';
     $('on-options').hidden = phase !== 'vote';
@@ -494,12 +496,38 @@ const online = {
     if (phase === 'vote') this.renderOptions();
     if (phase === 'result') {
       this.renderOutcome();
-      if (!this.room.host) $('on-help').textContent = T.hostNext(this.hostName());
+      if (view.kind === 'fake') $('on-help').textContent = this.gainText();
     }
+    $('on-wait').textContent = phase === 'result' && !this.room.host ? T.hostNext(this.hostName()) : '';
     if (phase === 'write' && sent) $('on-help').textContent = `${T.sent(sent.fake)}. ${T.waitOthers}`;
     if (phase === 'vote' && (mine || this.me().done)) $('on-help').textContent = `${T.voted}. ${T.waitOthers}`;
     this.renderClock();
   },
+
+  /* The dictionary entry gets its word: the one being typed, the one voted for or, at last, the real one. */
+  renderHeadword() {
+    const { phase, options, outcome } = this.view;
+    let word = '';
+    if (phase === 'write') word = this.answer?.fake ?? cleanFake($('on-input').value);
+    else if (phase === 'vote') word = options[this.answer?.vote] ?? '';
+    else if (phase === 'result') word = outcome.options?.find(o => o.real).word ?? '';
+    const el = $('on-headword');
+    if (el.textContent !== (word || '?')) el.textContent = word || '?';
+    el.classList.toggle('unknown', !word);
+    el.classList.toggle('long', word.length > 13);
+  },
+
+  /* Where this player's points of a made-up word round come from. */
+  gainText() {
+    const { options } = this.view.outcome;
+    const lines = [];
+    if (options.some(o => o.real && o.votes.includes(playerId))) lines.push(T.foundReal(FOUND_REAL));
+    const fooled = options.filter(o => o.by.includes(playerId)).flatMap(o => o.votes);
+    if (fooled.length) lines.push(T.fooled(fooled.map(id => this.nameOf(id)).join(', '), FOOLED * fooled.length));
+    return lines.join('. ') || T.noGain;
+  },
+
+  seatOf(id) { return `seat-${this.view.players.findIndex(p => p.id === id) + 1}`; },
 
   renderOptions() {
     const box = $('on-options');
@@ -522,7 +550,9 @@ const online = {
   },
 
   renderOutcome() {
-    const { outcome, players, base, kind } = this.view;
+    const { outcome, players, base, kind, step } = this.view;
+    if ($('on-results').dataset.step === String(step)) return; // drawing it again would restart its animation
+    $('on-results').dataset.step = step;
     const names = (ids, you) => ids.map(id => (id === playerId ? you : this.nameOf(id))).join(', ');
     if (kind === 'word') {
       const rows = [...players].sort((a, b) => (outcome.gains[b.id] ?? 0) - (outcome.gains[a.id] ?? 0)).map(p => {
@@ -539,11 +569,17 @@ const online = {
       return;
     }
     $('on-results').replaceChildren(...[...outcome.options].sort((a, b) => b.real - a.real || b.votes.length - a.votes.length).map(o => {
-      const li = element('li', o.real ? 'real' : '');
+      const li = element('li', `answer ${o.real ? 'real' : o.by.length ? this.seatOf(o.by[0]) : ''}`);
       const what = element('span', '');
       what.append(o.real ? wordLink(o.word) : o.word,
         element('small', '', o.real ? T.realWord : o.by.length ? T.madeUpBy(names(o.by, T.byYou)) : T.fromGame));
-      li.append(what, element('span', 'votes', o.votes.length ? T.votesOf(names(o.votes, T.you.toLowerCase())) : T.nobody));
+      const votes = element('span', 'votes', o.votes.length ? undefined : T.nobody);
+      for (const id of o.votes) votes.append(element('b', this.seatOf(id), this.nameOf(id)));
+      if (o.votes.length) {
+        votes.setAttribute('role', 'img');
+        votes.setAttribute('aria-label', T.votesOf(names(o.votes, T.you.toLowerCase())));
+      }
+      li.append(what, votes);
       return li;
     }));
   },
@@ -554,15 +590,20 @@ const online = {
     const won = top.some(p => p.id === playerId);
     $('podium-title').textContent = top.length > 1 ? T.tie : won ? T.youWin : T.winner(top[0].name);
     $('podium-list').replaceChildren(...ranking.map(p => {
-      const li = element('li', `seat seat-${this.view.players.indexOf(p) + 1}${top.includes(p) ? ' first' : ''}`);
-      li.append(element('b', '', String(ranking.findIndex(q => q.score === p.score) + 1)),
-        element('span', 'seat-name', this.nameOf(p.id)), element('strong', '', p.score));
+      const place = ranking.findIndex(q => q.score === p.score) + 1;
+      const li = element('li', `seat ${this.seatOf(p.id)} place-${place}`);
+      const step = element('span', 'podium-step');
+      step.append(element('b', '', String(place)));
+      li.append(element('span', 'seat-name', this.nameOf(p.id)), element('strong', '', T.nPoints(p.score)), step);
       return li;
     }));
     $('btn-same-room').hidden = !this.room.host;
     $('podium-wait').textContent = this.room.host ? '' : T.hostNext(this.hostName());
-    sound.play(won ? 'big' : 'lose');
     showOverlay('overlay-podium');
+    sound.play(won ? 'win' : 'big');
+    // Everybody gets confetti; for the others it is in the winner's colour.
+    const colour = getComputedStyle($('podium-list').firstChild).getPropertyValue('--seat').trim();
+    celebrate(won ? undefined : [colour, '#f4f1ea']);
   },
 
   renderClock() {
@@ -707,6 +748,7 @@ $('on-write').addEventListener('submit', e => {
   e.preventDefault();
   online.submitFake();
 });
+$('on-input').addEventListener('input', () => online.renderHeadword());
 $('on-options').addEventListener('click', e => {
   const option = e.target.closest('.option');
   if (option && !option.disabled) online.vote(Number(option.dataset.vote));

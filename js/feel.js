@@ -11,6 +11,7 @@ const sound = {
     err: [[180, 0, .16]],
     rival: [[392, 0, .1], [330, .1, .14]],
     tick: [[1000, 0, .03]],
+    win: [[523, 0, .14], [523, .15, .14], [523, .3, .14], [698, .45, .4], [880, .45, .4], [784, .9, .14], [880, 1.05, .6], [1047, 1.05, .6]],
     lose: [[392, 0, .16], [330, .16, .16], [262, .32, .3]],
   },
 
@@ -40,6 +41,55 @@ const sound = {
     this.play('ok');
   },
 };
+
+/* Confetti over the whole screen for a few seconds, for the big wins. */
+function celebrate(colours = ['#ff7a2f', '#f4f1ea', '#ffd166', '#7cc4ff', '#7fe0b0']) {
+  vibrate([60, 60, 60, 60, 200]);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelector('.confetti')?.remove();
+  const canvas = element('canvas', 'confetti');
+  canvas.setAttribute('aria-hidden', 'true');
+  const scale = Math.min(devicePixelRatio, 2);
+  const width = innerWidth, height = innerHeight;
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  document.body.append(canvas);
+  const ctx = canvas.getContext('2d');
+  // Two bursts from the bottom corners; speeds are in screen heights per second.
+  const pieces = Array.from({ length: 140 }, (_, i) => {
+    const left = i % 2 === 0;
+    return {
+      x: left ? 0 : width, y: height * .8,
+      vx: (left ? 1 : -1) * width * (.15 + Math.random() * .95), vy: -height * (.7 + Math.random() * .75),
+      size: 7 + Math.random() * 6, spin: Math.random() * 6, turn: 3 + Math.random() * 7,
+      colour: colours[Math.floor(Math.random() * colours.length)], delay: i % 4 < 2 ? 0 : .35,
+    };
+  });
+  const LASTS = 3.8;
+  let start;
+  const draw = now => {
+    start ??= now;
+    const time = (now - start) / 1000;
+    if (time > LASTS || !canvas.isConnected) { canvas.remove(); return; }
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.globalAlpha = Math.min(1, LASTS - time);
+    for (const p of pieces) {
+      const t = time - p.delay;
+      if (t < 0) continue;
+      const drag = (1 - Math.exp(-1.6 * t)) / 1.6; // paper slows down quickly in the air
+      ctx.save();
+      ctx.translate(p.x + p.vx * drag, p.y + p.vy * drag + height * .22 * t * t);
+      ctx.rotate(p.spin + p.turn * t);
+      ctx.scale(1, Math.cos(p.turn * t * 1.5)); // flutters
+      ctx.fillStyle = p.colour;
+      ctx.fillRect(-p.size / 2, -p.size * .35, p.size, p.size * .7);
+      ctx.restore();
+    }
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+}
 
 /* Without this, phones dim and lock while the player is thinking. */
 const wakeLock = {

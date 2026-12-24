@@ -97,5 +97,6 @@ const T = {
   lettersOnly: 'Letters only, at least 3', voteHelp: 'Which is the real word?', yours: 'Yours', voted: 'Vote sent',
   waitOthers: 'Waiting for the others…', noWord: 'No word', longest: 'The longest', realWord: 'The real one', madeUpBy: names => `Made up by ${names}`, fromGame: "The game's decoy",
   votesOf: names => `Votes: ${names}`, nobody: 'No votes', hostNext: name => `Waiting for ${name} to continue`,
+  foundReal: n => `You found the real one: +${n}`, fooled: (names, n) => `You fooled ${names}: +${n}`, noGain: 'No points this time',
   ranking: 'Final ranking', winner: name => `${name} wins!`, youWin: 'You win!', tie: "It's a tie!", sameRoom: 'Another game',
 };

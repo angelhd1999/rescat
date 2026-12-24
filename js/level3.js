@@ -248,7 +248,8 @@ const level3 = {
     if (over) l3.summary = finishGame(l3.purse, false);
     progress.mark(won && l3.fromLevel1 ? { next: 'level4' } : null);
     $('btn-share3').hidden = !over;
-    sound.play(won ? 'big' : 'lose');
+    sound.play(won ? 'win' : 'lose');
+    if (won) celebrate();
     $('btn-level4').hidden = !won || !l3.fromLevel1;
     $('btn-lost').hidden = won || !l3.fromLevel1;
     $('btn-rematch').hidden = l3.fromLevel1;
