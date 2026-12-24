@@ -260,6 +260,8 @@ button {
 .round-btn.daily em { font-style: normal; font-weight: 700; color: var(--orange); }
 .btn-quiet { min-height: 44px; background: none; color: var(--muted); font-weight: 500; }
 .word-link { color: inherit; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .3); text-underline-offset: 3px; }
+.best { margin-left: 6px; font-style: normal; font-weight: 600; color: var(--orange); }
+#best-total { margin-left: 8px; font-size: 14px; font-weight: 500; }
 .scoring { margin-top: 14px; }
 .scoring summary { padding: 8px; color: var(--muted); cursor: pointer; }
 .results { list-style: none; text-align: left; margin-bottom: 10px; }

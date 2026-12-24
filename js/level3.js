@@ -108,7 +108,7 @@ function shuffleL3() {
 /* ─── Playing a round ────────────────────────────────────────────────────── */
 function startRound() {
   // Letters already seen in level 1 of this game would be an unfair head start.
-  do l3.base = deal.draw('duel', BASE_WORDS); while (l3.fromLevel1 && l3.base === l1.base);
+  do l3.base = deal.draw('duel', BASE_WORDS, 2 * L3_TO_WIN); while (l3.fromLevel1 && l3.base === l1.base);
   l3.order = [...l3.base].map((_, i) => i);
   l3.selected = [];
   l3.plan = planRival(l3.base, l3.rival.steps, deal.random(`rival.${l3.rounds.length}`));
@@ -225,12 +225,12 @@ const level3 = {
     if (won) l3.purse += l3.rival.bonus;
     const record = l3.fromLevel1 && recordTotal(l3.purse);
 
-    $('end3-title').textContent = won ? 'Passes a la final!' : 'Has perdut el duel';
+    $('end3-title').textContent = !won ? 'Has perdut el duel' : l3.fromLevel1 ? 'Passes a la final!' : 'Has guanyat el duel!';
     $('end3-score').textContent = l3.purse;
     $('end3-summary').textContent = [
       `${roundsWon(true)} a ${roundsWon(false)} contra ${l3.rival.name}`,
       won ? `+${l3.rival.bonus} per guanyar` : '',
-      record ? 'Nou rècord!' : '',
+      l3.fromLevel1 ? (record ? 'Nou rècord!' : '') : recordSolo('level3', l3.purse),
     ].filter(Boolean).join(' · ');
     $('end3-rounds').replaceChildren(...l3.rounds.map(r => {
       const word = best => (best ? wordLink(spelling(best.word)) : '—');
@@ -246,9 +246,9 @@ const level3 = {
     progress.mark(won && l3.fromLevel1 ? { next: 'level4' } : null);
     $('btn-share3').hidden = !over;
     sound.play(won ? 'big' : 'lose');
-    $('btn-level4').hidden = !won;
+    $('btn-level4').hidden = !won || !l3.fromLevel1;
     $('btn-lost').hidden = won || !l3.fromLevel1;
-    $('btn-rematch').hidden = won || l3.fromLevel1;
+    $('btn-rematch').hidden = l3.fromLevel1;
     showOverlay('overlay-end3');
   },
 

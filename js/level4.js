@@ -132,8 +132,8 @@ const level4 = {
     $('end4-score').textContent = l4.purse;
     $('end4-summary').textContent = [
       top ? 'Has arribat a dalt: punts doblats' : `${l4.index} de ${l4.rungs.length} anagrames`,
-      record ? 'Nou rècord!' : l4.fromLevel1 ? `Rècord: ${store.get('bestTotal', 0)}` : '',
-    ].filter(Boolean).join(' · ');
+      record ? 'Nou rècord!' : l4.fromLevel1 ? `Rècord: ${store.get('bestTotal', 0)}` : recordSolo('level4', l4.purse),
+    ].join(' · ');
     $('end4-words').replaceChildren(...l4.rungs.map(({ clue, answers, solution, gain }) => {
       const pair = element('span');
       pair.append(wordLink(clue), ' → ');
@@ -145,6 +145,8 @@ const level4 = {
     }));
     progress.mark(null);
     if (l4.fromLevel1) l4.summary = finishGame(l4.purse, true);
+    $('btn-new').hidden = !l4.fromLevel1;
+    $('btn-again4').hidden = l4.fromLevel1;
     $('btn-share4').hidden = !l4.fromLevel1;
     sound.play(top ? 'big' : 'lose');
     showOverlay('overlay-end4');

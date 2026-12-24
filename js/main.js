@@ -2,11 +2,16 @@
 
 const LEVEL_NAMES = Object.fromEntries([level1, level2, level3, level4].map(level => [level.id, level.name]));
 
+let updateReady = false; // a newer version is installed; load it when no game is on screen
+
 function showStart() {
-  const best = [['L\'Escalada', store.get('best', 0)], ['Partida completa', store.get('bestTotal', 0)]]
-    .filter(([, points]) => points > 0);
-  $('start-best').textContent = best.length
-    ? `Rècords: ${best.map(([label, points]) => `${label} ${points}`).join(' · ')}` : '';
+  if (updateReady) { location.reload(); return; }
+  for (const [id, key] of Object.entries({
+    'best-total': 'bestTotal', 'best-1': 'best', 'best-2': 'solo.level2', 'best-3': 'solo.level3', 'best-4': 'solo.level4',
+  })) {
+    const points = store.get(key, 0);
+    $(id).textContent = points > 0 ? `Rècord ${points}` : '';
+  }
 
   const today = daily.today();
   const result = daily.result();
@@ -15,6 +20,7 @@ function showStart() {
   $('daily-date').textContent = daily.label(today);
   $('daily-text').textContent = done
     ? `Fet: ${plural(result.points, 'punt', 'punts')}. Comparteix-ho.`
+    : progress.load(today) ? 'A mitges: toca per continuar.'
     : 'La mateixa partida per a tothom, un sol intent.';
   $('daily-streak').textContent = streak > 1 ? `${streak} dies seguits` : '';
   const saved = progress.load();
@@ -49,6 +55,8 @@ for (const [id, begin] of Object.entries({
   'btn-again': () => level1.start(),
   'btn-lost': () => level1.start(),
   'btn-rematch': () => level3.intro(),
+  'btn-again2': () => level2.chooseTopic(),
+  'btn-again4': () => level4.intro(),
   'btn-new': () => level1.start(),
 })) $(id).addEventListener('click', () => { deal.reset(); begin(); });
 
@@ -61,7 +69,7 @@ $('btn-daily').addEventListener('click', () => {
   const today = daily.today();
   const result = daily.result();
   if (result?.day === today) { share(result.text, $('daily-text')); return; }
-  if (progress.load()?.deal.day === today) { progress.restore(); return; } // a single try
+  if (progress.load(today)) { progress.restore(today); return; } // a single try
   deal.reset(today);
   level1.start();
 });
@@ -104,4 +112,17 @@ renderSound();
 showStart();
 document.activeElement?.blur(); // no focus ring before the first interaction
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const isUpdate = Boolean(navigator.serviceWorker.controller); // false on the very first visit
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!isUpdate) return;
+    updateReady = true;
+    if (!$('overlay-start').hidden) showStart();
+  });
+  navigator.serviceWorker.register('sw.js').then(registration => {
+    // An installed app can stay open for days: look for a new version whenever it comes back.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) registration.update().catch(() => {});
+    });
+  }).catch(() => {});
+}

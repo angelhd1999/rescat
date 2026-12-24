@@ -68,11 +68,8 @@ const assert = require('assert');
   const pts = await num();
   await p.tap('#l3-next');
   assert.equal(+(await p.textContent('#end3-score')), pts + 20);
-  assert(await p.isVisible('#btn-level4'));
-  assert(!(await p.isVisible('#btn-rematch')));
-  await p.tap('#btn-level4');
-  await p.tap('#btn-final');
-  assert.equal(await num(), pts + 20);
+  assert(await p.isVisible('#btn-rematch'));
+  assert(!(await p.isVisible('#btn-level4')));
   // lose a full game by idling
   await p.evaluate('session.stop();level3.intro(50,true)');
   await p.locator('#duel-rivals .btn').nth(2).tap();

@@ -59,6 +59,10 @@ const assert = require('assert');
   await same(`[l2.revealed, l2.results, $('l2-board').textContent, session.running]`);
   await page.tap('#btn-resume');
   assert.equal(await page.evaluate('session.running'), false);
+  await page.tap('#btn-pause'); // pausing must also work while an answer is showing
+  assert(await page.isVisible('#overlay-pause'));
+  await page.tap('#btn-resume');
+  assert.equal(await page.evaluate('session.running'), false);
   await page.tap('#l2-next');
   assert(await page.evaluate('session.running && l2.index === 1'));
   await page.tap('#btn-pause');

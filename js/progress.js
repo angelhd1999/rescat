@@ -1,5 +1,6 @@
 /*
  * Keeps an unfinished game in storage, because phones close background pages without warning.
+ * The daily challenge has its own slot, so playing something else never discards it.
  * Saved as { where, remaining, deal, l1..l4 }; where is { play: level id } or { next: level id }.
  */
 const progress = {
@@ -9,13 +10,14 @@ const progress = {
   mark(where) {
     this.where = where;
     if (where) this.save();
-    else store.set('game', null);
+    else store.set(this.slot(), null);
   },
   where: null,
+  slot: () => (deal.day === null ? 'game' : 'dailyGame'),
 
   save() {
     const state = { v: this.VERSION, where: this.where, remaining: session.remaining, deal: { day: deal.day, counts: deal.counts }, l1, l2, l3, l4 };
-    store.set('game', JSON.stringify(state, (_, value) => {
+    store.set(this.slot(), JSON.stringify(state, (_, value) => {
       if (value instanceof Set) return { $set: [...value] };
       if (value instanceof Map) return { $map: [...value] };
       return value;
@@ -27,19 +29,20 @@ const progress = {
     if (this.where?.play && (!$('game').inert || !$('overlay-pause').hidden)) this.save();
   },
 
-  load() {
+  /* The unfinished game: of the given daily challenge, or the normal one. */
+  load(day = null) {
     try {
-      const state = JSON.parse(store.get('game', 'null'), (_, value) => {
+      const state = JSON.parse(store.get(day === null ? 'game' : 'dailyGame', 'null'), (_, value) => {
         if (value?.$set) return new Set(value.$set);
         if (value?.$map) return new Map(value.$map);
         return value;
       });
-      return state?.v === this.VERSION && state.where ? state : null;
+      return state?.v === this.VERSION && state.where && state.deal.day === day ? state : null;
     } catch { return null; }
   },
 
-  restore() {
-    const state = this.load();
+  restore(day = null) {
+    const state = this.load(day);
     if (!state) return;
     Object.assign(deal, state.deal);
     Object.assign(l1, state.l1);

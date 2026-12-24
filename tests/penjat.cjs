@@ -82,7 +82,7 @@ const assert = require('assert');
   assert(await p.isVisible('#overlay-end2'));
   console.log(await p.textContent('#end2-title'), await p.textContent('#end2-summary'));
   await p.tap('#overlay-end2 .btn-home');
-  console.log(await p.textContent('#start-best'));
+  console.log(await p.textContent('#best-total'));
   await p.tap('#btn-start2');
   await p.locator('#topic-list .btn').first().tap();
   assert.equal(await num(), 40);

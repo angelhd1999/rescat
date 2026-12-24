@@ -32,6 +32,14 @@ function recordTotal(points) {
   return record;
 }
 
+/* Best score of a round played on its own. Returns the text for its result screen. */
+function recordSolo(id, points) {
+  const best = store.get(`solo.${id}`, 0);
+  if (points <= best) return `Rècord: ${best}`;
+  store.set(`solo.${id}`, points);
+  return 'Nou rècord!';
+}
+
 /* ─── Helpers ────────────────────────────────────────────────────────────── */
 function shuffle(arr, random = Math.random) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -54,7 +62,6 @@ function seeded(label) {
 }
 
 /* Chooses the puzzles. In the daily challenge (day set) everyone must get the same ones. */
-const DRAWS_PER_DAY = 6; // no round draws more than this from one list
 const deal = {
   day: null,
   counts: {},
@@ -68,11 +75,14 @@ const deal = {
     return this.day === null ? Math.random : seeded(`${this.day}.${label}`);
   },
 
-  /* Deals every item once before repeating any. In normal games the remainder is saved. */
-  draw(key, items) {
+  /*
+   * Deals every item once before repeating any. In normal games the remainder is saved.
+   * perDay: how many a daily challenge can take from this list, so that days do not overlap.
+   */
+  draw(key, items, perDay = 1) {
     if (this.day !== null) {
       const n = this.counts[key] = (this.counts[key] ?? -1) + 1;
-      return shuffle([...items], seeded(key))[(this.day * DRAWS_PER_DAY + n) % items.length];
+      return shuffle([...items], seeded(key))[(this.day * perDay + n) % items.length];
     }
     let bag = store.get(key, []);
     if (!Array.isArray(bag)) bag = [];
@@ -230,9 +240,9 @@ const session = {
   },
 
   pause() {
-    if (!this.running) return;
-    this.tick();
-    if (!this.running) return; // that tick ended the level
+    if ($('game').inert) return; // some screen is already on top
+    if (this.running) this.tick();
+    if (!this.running && !this.level.waiting?.()) return; // that tick ended the level
     this.stop();
     showOverlay('overlay-pause');
   },

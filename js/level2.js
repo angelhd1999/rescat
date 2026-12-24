@@ -213,7 +213,7 @@ const level2 = {
     l2.words = [];
     // A bag that refills mid-game could deal the same word twice.
     while (l2.words.length < L2_WORDS) {
-      const word = deal.draw(`topic.${topic}`, TOPICS[topic]);
+      const word = deal.draw(`topic.${topic}`, TOPICS[topic], L2_WORDS);
       if (!l2.words.includes(word)) l2.words.push(word);
     }
     l2.index = 0;
@@ -234,10 +234,13 @@ const level2 = {
     const solved = l2.results.filter(r => r.gain !== null).length;
     // Practice games start with free points, so only full games set the record.
     if (l2.fromLevel1) recordTotal(l2.purse);
+    $('btn-level3').hidden = !l2.fromLevel1;
+    $('btn-again2').hidden = l2.fromLevel1;
 
     $('end2-title').textContent = session.remaining > 0 ? 'Final' : 'Temps!';
     $('end2-score').textContent = l2.purse;
-    $('end2-summary').textContent = `${solved} de ${L2_WORDS} paraules resoltes`;
+    $('end2-summary').textContent = `${solved} de ${L2_WORDS} paraules resoltes`
+      + (l2.fromLevel1 ? '' : ` · ${recordSolo('level2', l2.purse)}`);
     $('end2-words').replaceChildren(...l2.results.map(({ text, gain }) => {
       const li = element('li', gain === null ? 'lost' : '', text);
       li.append(gain === null ? element('span', '', 'No resolta') : element('strong', '', `+${gain}`));

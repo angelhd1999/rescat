@@ -23,7 +23,7 @@
         <span class="stat-value" id="score">0</span>
       </div>
       <h1 class="brand">Rescat <span id="level-name"></span></h1>
-      <button class="stat stat-time" id="btn-pause" aria-label="Pausa">
+      <button class="stat stat-time" id="btn-pause">
         <span class="stat-label">Pausa <span aria-hidden="true">❚❚</span></span>
         <span class="stat-value" id="timer">3:00</span>
       </button>
@@ -111,19 +111,18 @@
       <img class="logo" src="icons/icon.svg" alt="" width="64" height="64">
       <h2 class="card-title" id="start-title">Rescat</h2>
       <button class="btn btn-primary btn-wide" id="btn-continue" hidden>Continua: <span id="continue-text"></span></button>
-      <button class="btn btn-primary btn-wide" id="btn-start">Partida completa</button>
+      <button class="btn btn-primary btn-wide" id="btn-start">Partida completa <small id="best-total"></small></button>
       <button class="btn round-btn daily" id="btn-daily"><strong>Repte del dia<span id="daily-date"></span></strong><span id="daily-text"></span> <em id="daily-streak"></em></button>
       <h3 class="step">O juga una sola prova</h3>
-      <button class="btn round-btn" id="btn-start1"><strong>L'Escalada<span>3 min</span></strong>Forma paraules amb les lletres d'una altra.</button>
-      <button class="btn round-btn" id="btn-start2"><strong>El penjat<span>4 min</span></strong>Compra lletres i endevina paraules d'un tema.</button>
-      <button class="btn round-btn" id="btn-start3"><strong>El duel<span>30 s per ronda</span></strong>Fes la paraula més llarga abans que l'ordinador.</button>
-      <button class="btn round-btn" id="btn-start4"><strong>L'anagrama ascendent<span>1 min</span></strong>La final: cinc anagrames, cada cop més llargs.</button>
+      <button class="btn round-btn" id="btn-start1"><strong>L'Escalada<span>3 min <em class="best" id="best-1"></em></span></strong>Forma paraules amb les lletres d'una altra.</button>
+      <button class="btn round-btn" id="btn-start2"><strong>El penjat<span>4 min <em class="best" id="best-2"></em></span></strong>Compra lletres i endevina paraules d'un tema.</button>
+      <button class="btn round-btn" id="btn-start3"><strong>El duel<span>30 s per ronda <em class="best" id="best-3"></em></span></strong>Fes la paraula més llarga abans que l'ordinador.</button>
+      <button class="btn round-btn" id="btn-start4"><strong>L'anagrama ascendent<span>1 min <em class="best" id="best-4"></em></span></strong>La final: cinc anagrames, cada cop més llargs.</button>
       <details class="scoring">
         <summary>Punts de L'Escalada</summary>
         <table class="scores"><tbody id="score-table"></tbody></table>
         <p class="card-note" id="ladder-note"></p>
       </details>
-      <p class="card-note" id="start-best"></p>
       <button class="btn btn-quiet btn-sound"></button>
     </div>
   </div>
@@ -170,6 +169,7 @@
       <p class="card-lead" id="end2-summary"></p>
       <ul class="results" id="end2-words"></ul>
       <button class="btn btn-primary btn-wide" id="btn-level3">Següent: El duel</button>
+      <button class="btn btn-primary btn-wide" id="btn-again2">Torna-hi</button>
       <button class="btn btn-wide btn-home">Inici</button>
     </div>
   </div>
@@ -198,7 +198,7 @@
       <button class="btn btn-primary btn-wide" id="btn-level4">Següent: la final</button>
       <button class="btn btn-wide" id="btn-share3">Comparteix</button>
       <button class="btn btn-primary btn-wide" id="btn-lost">Nova partida</button>
-      <button class="btn btn-primary btn-wide" id="btn-rematch">Revenja</button>
+      <button class="btn btn-primary btn-wide" id="btn-rematch">Torna-hi</button>
       <button class="btn btn-wide btn-home">Inici</button>
     </div>
   </div>
@@ -225,6 +225,7 @@
       <ul class="results" id="end4-words"></ul>
       <button class="btn btn-wide" id="btn-share4">Comparteix</button>
       <button class="btn btn-primary btn-wide" id="btn-new">Nova partida</button>
+      <button class="btn btn-primary btn-wide" id="btn-again4">Torna-hi</button>
       <button class="btn btn-wide btn-home">Inici</button>
     </div>
   </div>
