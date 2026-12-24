@@ -1,148 +1,243 @@
-/* Level 3, L'anagrama ascendent: one minute to solve five anagrams, from 3 to 7 letters. */
+/* Level 3, El duel: race the computer to the longest word. First to three rounds wins. */
 
-const LEVEL3_MS = 60 * 1000;
-const L3_POINTS = { 3: 5, 4: 10, 5: 15, 6: 20, 7: 25 };
-const L3_LENGTHS = Object.keys(L3_POINTS).map(Number);
+const L3_ROUND_MS = 30 * 1000;
+const L3_TO_WIN = 3;
+const L3_MIN_LENGTH = 4;
+
+/*
+ * Each step is a word the computer finds: its length, the time window in seconds, and how likely it is.
+ * Windows must not overlap, so its words only get longer. The first step always happens, so a round
+ * always has a winner.
+ */
+const RIVALS = [
+  { name: 'Aprenent', bonus: 10, steps: [[4, 8, 13, 1], [5, 17, 27, .6]] },
+  { name: 'Expert', bonus: 20, steps: [[5, 7, 12, 1], [6, 15, 25, .7]] },
+  { name: 'Campió', bonus: 40, steps: [[5, 4, 7, 1], [6, 9, 14, .9], [7, 16, 23, .6], [8, 24, 29, .25]] },
+];
 
 const l3 = {
   fromLevel1: false,
   purse: 0,
-  rungs: [],      // { clue, answers, accepted, solution, gain }; gain stays null until climbed
-  index: 0,
-  letters: '',    // the clue in tile form
+  rival: RIVALS[0],
+  base: '',
   order: [],
   selected: [],
-  rescued: false, // the wildcard has been spent
+  plan: [],         // computer's words still to come: { word, at }, at = ms into the round
+  you: null,        // best word so far: { word, at }
+  cpu: null,
+  revealed: false,
+  rounds: [],       // { base, you, cpu, won, gain }
 };
 
-/* Entry format: "common words|rarer accepted words" (see js/anagrams.js). */
-function makeRung(length) {
-  const [common, rare = ''] = draw(`anagrams.${length}`, ANAGRAMS[length]).split('|');
-  const [clue, ...answers] = shuffle(common.split(' '));
-  const accepted = new Map([...answers, ...rare.split(' ').filter(Boolean)].map(w => [normalise(w), w]));
-  return { clue, answers, accepted, solution: '', gain: null };
+const roundsWon = won => l3.rounds.filter(r => r.won === won).length;
+const elapsedL3 = () => L3_ROUND_MS - session.remaining;
+const spelling = key => DICTIONARY.get(key).text;
+
+/* Longer wins; between equal lengths, the earlier one. */
+function beats(a, b) {
+  if (!a || !b) return Boolean(a);
+  return a.word.length > b.word.length || (a.word.length === b.word.length && a.at < b.at);
+}
+
+/* The computer only plays everyday words, the same ones level 1 may suggest. */
+function planRival(base, steps) {
+  const byLength = new Map();
+  for (const [key, { common }] of DICTIONARY) {
+    if (!common || !canForm(key, base)) continue;
+    if (!byLength.has(key.length)) byLength.set(key.length, []);
+    byLength.get(key.length).push(key);
+  }
+  const plan = [];
+  for (const [length, from, to, chance] of steps) {
+    const words = byLength.get(length);
+    if (!words || Math.random() >= chance) continue;
+    plan.push({
+      word: words[Math.floor(Math.random() * words.length)],
+      at: (from + Math.random() * (to - from)) * 1000,
+    });
+  }
+  return plan;
 }
 
 /* ─── Rendering ──────────────────────────────────────────────────────────── */
-function renderClimb() {
-  $('l3-climb').replaceChildren(...l3.rungs.map((rung, i) => {
-    const climbed = rung.gain !== null;
-    const el = element('li', climbed ? (rung.gain ? 'done' : 'rescued') : i === l3.index ? 'now' : '');
-    el.style.setProperty('--step', i);
-    el.append(
-      element('span', '', climbed ? `${rung.clue} → ${rung.solution}` : `${L3_LENGTHS[i]} lletres`),
-      element('span', 'climb-points', climbed && !rung.gain ? 'Rescat' : `+${L3_POINTS[L3_LENGTHS[i]]}`),
-    );
-    return el;
-  }));
+function sideRow(name, best, wins, leading, masked) {
+  const row = element('div', leading ? 'side leading' : 'side');
+  const who = element('div');
+  const pips = element('div', 'pips');
+  pips.setAttribute('role', 'img');
+  pips.setAttribute('aria-label', plural(wins, 'ronda guanyada', 'rondes guanyades'));
+  for (let i = 0; i < L3_TO_WIN; i++) pips.append(element('span', i < wins ? 'pip won' : 'pip'));
+  who.append(element('div', 'side-name', name), pips);
+
+  const word = element('div', 'side-word');
+  if (best && masked) {
+    const blocks = element('span', 'masked');
+    blocks.append(...[...best.word].map(() => element('i')));
+    word.append(blocks);
+  } else if (best) word.append(spelling(best.word));
+  word.append(element('small', '', best ? `${best.word.length} lletres` : 'Encara res'));
+  row.append(who, word);
+  return row;
+}
+
+function renderDuel() {
   $('score').textContent = l3.purse;
+  const youLead = beats(l3.you, l3.cpu);
+  $('l3-duel').replaceChildren(
+    sideRow('Tu', l3.you, roundsWon(true), youLead, false),
+    sideRow(l3.rival.name, l3.cpu, roundsWon(false), Boolean(l3.cpu) && !youLead, !l3.revealed),
+  );
+  for (const id of ['l3-current', 'l3-tiles', 'l3-controls']) $(id).hidden = l3.revealed;
+  for (const id of ['l3-reveal', 'l3-next']) $(id).hidden = !l3.revealed;
 }
 
 function selectL3(selected) {
   l3.selected = selected;
-  syncTiles($('l3-tiles'), $('l3-current'), l3.letters, selected);
+  syncTiles($('l3-tiles'), $('l3-current'), l3.base, selected);
   $('l3-clear').disabled = selected.length === 0;
+  $('l3-submit').disabled = selected.length < L3_MIN_LENGTH;
 }
 
 function shuffleL3() {
   shuffle(l3.order);
-  buildTiles($('l3-tiles'), l3.letters, l3.order);
+  buildTiles($('l3-tiles'), l3.base, l3.order);
   selectL3(l3.selected);
 }
 
-function loadRung() {
-  const { clue } = l3.rungs[l3.index];
-  l3.letters = normalise(clue);
-  l3.order = [...l3.letters].map((_, i) => i);
+/* ─── Playing a round ────────────────────────────────────────────────────── */
+function startRound() {
+  // Letters already seen in level 1 of this game would be an unfair head start.
+  do l3.base = draw('duel', BASE_WORDS); while (l3.base === l1.base);
+  l3.order = [...l3.base].map((_, i) => i);
   l3.selected = [];
-  $('l3-clue').textContent = clue;
+  l3.plan = planRival(l3.base, l3.rival.steps);
+  l3.you = null;
+  l3.cpu = null;
+  l3.revealed = false;
+  $('l3-round').textContent = `Ronda ${l3.rounds.length + 1} · ${L3_TO_WIN} guanyades per passar`;
+  $('l3-message').textContent = '';
   shuffleL3();
-  renderClimb();
+  renderDuel();
+  session.start(level3, L3_ROUND_MS);
 }
 
-/* ─── Playing ────────────────────────────────────────────────────────────── */
-function climb(solution, gain) {
-  Object.assign(l3.rungs[l3.index], { solution, gain });
-  l3.purse += gain;
-  l3.index++;
-  vibrate(20);
-  if (l3.index === l3.rungs.length) { session.finish(); return; }
-  loadRung();
-  showMessage($('l3-message'), gain ? `${solution}! +${gain}` : `Rescatada: ${solution}`, 'ok');
-}
-
-/* There is no confirm button: using the last letter submits the word. */
-function tapL3(idx) {
+function submitL3() {
+  if (!session.running || l3.selected.length === 0) return;
+  session.tick(); // settle the computer's words up to this instant
   if (!session.running) return;
-  selectL3(toggled(l3.selected, idx));
-  if (l3.selected.length < l3.letters.length) return;
-
-  const word = l3.selected.map(i => l3.letters[i]).join('');
-  const solution = l3.rungs[l3.index].accepted.get(word);
-  if (solution) { climb(solution, L3_POINTS[word.length]); return; }
-  wrong($('l3-message'), $('l3-current'),
-    word === l3.letters ? 'Ha de ser una paraula diferent' : `${word} no és correcta`);
+  const word = l3.selected.map(i => l3.base[i]).join('');
+  let error = null;
+  if (word.length < L3_MIN_LENGTH) error = `Mínim ${L3_MIN_LENGTH} lletres`;
+  else if (!DICTIONARY.has(word)) error = 'No és al diccionari';
+  else if (l3.you && word.length <= l3.you.word.length) error = 'Ha de ser més llarga que la que tens';
+  if (error) {
+    wrong($('l3-message'), $('l3-current'), error);
+    return;
+  }
+  l3.you = { word, at: elapsedL3() };
+  vibrate(20);
   selectL3([]);
+  if (word.length === l3.base.length) { closeRound(); return; }
+  renderDuel();
+  showMessage($('l3-message'), beats(l3.you, l3.cpu) ? 'Vas al davant!' : 'Encara et guanya', 'ok');
 }
 
-function rescue() {
-  if (!session.running || l3.rescued) return;
-  l3.rescued = true;
-  $('l3-rescue').disabled = true;
-  climb(l3.rungs[l3.index].answers[0], 0);
+function closeRound() {
+  session.stop();
+  const { base, you, cpu } = l3;
+  const won = beats(you, cpu);
+  const gain = won ? SCORE_TABLE[you.word.length] : 0;
+  l3.rounds.push({ base, you, cpu, won, gain });
+  l3.purse += gain;
+  l3.revealed = true;
+  $('l3-base').textContent = spelling(base);
+  const over = roundsWon(won) === L3_TO_WIN;
+  $('l3-next').textContent = over ? 'Mira el resultat' : 'Següent ronda';
+  renderDuel();
+  $('l3-next').focus({ preventScroll: true });
+  if (won) showMessage($('l3-message'), `Ronda per a tu! +${gain}`, 'ok');
+  else showMessage($('l3-message'), `Ronda per a l'ordinador`, 'err');
 }
 
 /* ─── Level flow ─────────────────────────────────────────────────────────── */
 const level3 = {
   id: 'level3',
-  name: "L'anagrama ascendent",
+  name: 'El duel',
+  urgentMs: 10 * 1000,
 
-  /* Without arguments, plays the final on its own from zero points. */
+  /* Without arguments, plays the duel on its own from zero points. */
   intro(purse = 0, fromLevel1 = false) {
-    l3.purse = purse;
     l3.fromLevel1 = fromLevel1;
-    $('final-purse').textContent = purse > 0
-      ? `Tens ${plural(purse, 'punt', 'punts')}. Si arribes a dalt, es doblen.`
-      : 'Si arribes a dalt, els punts es doblen.';
-    showOverlay('overlay-final');
+    l3.purse = purse;
+    $('duel-purse').textContent = fromLevel1
+      ? `Portes ${plural(purse, 'punt', 'punts')}. Si perds, la partida s'acaba aquí.`
+      : 'Fes la paraula més llarga.';
+    $('duel-rivals').replaceChildren(...RIVALS.map(rival => {
+      const btn = element('button', 'btn round-btn');
+      const title = element('strong', '', rival.name);
+      title.append(element('span', '', `+${rival.bonus} si guanyes`));
+      btn.append(title);
+      btn.addEventListener('click', () => this.start(rival));
+      return btn;
+    }));
+    showOverlay('overlay-duel');
   },
 
-  start() {
-    l3.rungs = L3_LENGTHS.map(makeRung);
-    l3.index = 0;
-    l3.rescued = false;
-    $('l3-rescue').disabled = false;
-    $('l3-message').textContent = '';
-    loadRung();
-    session.start(this, LEVEL3_MS);
+  start(rival) {
+    l3.rival = rival;
+    l3.rounds = [];
+    startRound();
   },
 
+  onTick() {
+    let found = false;
+    while (l3.plan.length && l3.plan[0].at <= elapsedL3()) {
+      l3.cpu = l3.plan.shift();
+      found = true;
+    }
+    if (!found) return;
+    if (l3.cpu.word.length === l3.base.length) { closeRound(); return; }
+    renderDuel();
+  },
+
+  /* Time up closes the round; quitting (time left) concedes the duel. */
   end() {
-    const top = l3.index === l3.rungs.length;
-    if (top) l3.purse *= 2;
+    if (session.remaining === 0 && !l3.revealed) { closeRound(); return; }
+    this.showResult();
+  },
+
+  showResult() {
+    const won = roundsWon(true) === L3_TO_WIN;
+    if (won) l3.purse += l3.rival.bonus;
     const record = l3.fromLevel1 && recordTotal(l3.purse);
 
-    $('end3-title').textContent = top ? 'Rescat aconseguit!' : session.remaining > 0 ? 'Final' : 'Temps!';
+    $('end3-title').textContent = won ? 'Passes a la final!' : 'Has perdut el duel';
     $('end3-score').textContent = l3.purse;
     $('end3-summary').textContent = [
-      top ? 'Has arribat a dalt: punts doblats' : `${l3.index} de ${l3.rungs.length} anagrames`,
-      record ? 'Nou rècord!' : l3.fromLevel1 ? `Rècord: ${store.get('bestTotal', 0)}` : '',
+      `${roundsWon(true)} a ${roundsWon(false)} contra ${l3.rival.name}`,
+      won ? `+${l3.rival.bonus} per guanyar` : '',
+      record ? 'Nou rècord!' : '',
     ].filter(Boolean).join(' · ');
-    $('end3-words').replaceChildren(...l3.rungs.map(({ clue, answers, solution, gain }) => {
-      const li = element('li', gain === null ? 'lost' : '', `${clue} → ${solution || answers.join(', ')}`);
-      li.append(gain ? element('strong', '', `+${gain}`) : element('span', '', gain === 0 ? 'Rescat' : 'No resolt'));
+    $('end3-rounds').replaceChildren(...l3.rounds.map(r => {
+      const text = `${r.you ? spelling(r.you.word) : '—'} contra ${r.cpu ? spelling(r.cpu.word) : '—'}`;
+      const li = element('li', r.won ? '' : 'lost', text);
+      li.append(r.won ? element('strong', '', `+${r.gain}`) : element('span', '', 'Perduda'));
       return li;
     }));
+    $('btn-level4').hidden = !won;
+    $('btn-lost').hidden = won || !l3.fromLevel1;
+    $('btn-rematch').hidden = won || l3.fromLevel1;
     showOverlay('overlay-end3');
   },
 
   onKey(e) {
-    if (e.key === 'Backspace') selectL3(l3.selected.slice(0, -1));
+    if (e.key === 'Enter') submitL3();
+    else if (e.key === 'Backspace') selectL3(l3.selected.slice(0, -1));
     else if (e.key === 'Escape') selectL3([]);
     else {
       const key = normalise(e.key);
-      const idx = l3.order.find(i => l3.letters[i] === key && !l3.selected.includes(i));
-      if (idx !== undefined) tapL3(idx);
+      const idx = l3.order.find(i => l3.base[i] === key && !l3.selected.includes(i));
+      if (idx !== undefined) selectL3(toggled(l3.selected, idx));
     }
   },
 };
@@ -150,7 +245,7 @@ const level3 = {
 /* ─── Input ──────────────────────────────────────────────────────────────── */
 $('l3-tiles').addEventListener('click', e => {
   const tile = e.target.closest('.tile');
-  if (tile) tapL3(Number(tile.dataset.idx));
+  if (tile && session.running) selectL3(toggled(l3.selected, Number(tile.dataset.idx)));
 });
 $('l3-current').addEventListener('click', e => {
   const letter = e.target.closest('.letter');
@@ -158,4 +253,8 @@ $('l3-current').addEventListener('click', e => {
 });
 $('l3-clear').addEventListener('click', () => selectL3([]));
 $('l3-shuffle').addEventListener('click', shuffleL3);
-$('l3-rescue').addEventListener('click', rescue);
+$('l3-submit').addEventListener('click', submitL3);
+$('l3-next').addEventListener('click', () => {
+  if (Math.max(roundsWon(true), roundsWon(false)) === L3_TO_WIN) level3.showResult();
+  else startRound();
+});

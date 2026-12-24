@@ -14,8 +14,12 @@ $('btn-start2').addEventListener('click', () => level2.chooseTopic());
 $('btn-again').addEventListener('click', () => level1.start());
 $('btn-level2').addEventListener('click', () => level2.chooseTopic(l1.score));
 $('btn-start3').addEventListener('click', () => level3.intro());
+$('btn-start4').addEventListener('click', () => level4.intro());
 $('btn-level3').addEventListener('click', () => level3.intro(l2.purse, l2.fromLevel1));
-$('btn-final').addEventListener('click', () => level3.start());
+$('btn-level4').addEventListener('click', () => level4.intro(l3.purse, l3.fromLevel1));
+$('btn-lost').addEventListener('click', () => level1.start());
+$('btn-rematch').addEventListener('click', () => level3.intro());
+$('btn-final').addEventListener('click', () => level4.start());
 $('btn-new').addEventListener('click', () => level1.start());
 for (const el of document.querySelectorAll('.btn-home')) el.addEventListener('click', showStart);
 

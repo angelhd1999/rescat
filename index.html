@@ -70,16 +70,33 @@
     </div>
 
     <div class="level" id="level3" hidden>
-      <ol class="climb" id="l3-climb" aria-label="Escala d'anagrames"></ol>
+      <p class="round" id="l3-round"></p>
+      <section class="duel" id="l3-duel"></section>
       <section class="play">
-        <p class="clue">Una altra paraula amb les lletres de <strong id="l3-clue"></strong></p>
         <p class="message" id="l3-message" role="status"></p>
+        <p class="clue" id="l3-reveal" hidden>Amb totes les lletres: <strong id="l3-base"></strong></p>
         <div class="current" id="l3-current" aria-label="La teva paraula"></div>
-        <div class="tiles tiles-row" id="l3-tiles" aria-label="Lletres disponibles"></div>
-        <div class="controls">
+        <div class="tiles" id="l3-tiles" aria-label="Lletres disponibles"></div>
+        <div class="controls" id="l3-controls">
           <button class="btn" id="l3-clear">Esborra</button>
           <button class="btn" id="l3-shuffle">Barreja</button>
-          <button class="btn btn-primary" id="l3-rescue">Rescat!</button>
+          <button class="btn btn-primary" id="l3-submit">Confirma</button>
+        </div>
+        <button class="btn btn-primary" id="l3-next" hidden></button>
+      </section>
+    </div>
+
+    <div class="level" id="level4" hidden>
+      <ol class="climb" id="l4-climb" aria-label="Escala d'anagrames"></ol>
+      <section class="play">
+        <p class="clue">Una altra paraula amb les lletres de <strong id="l4-clue"></strong></p>
+        <p class="message" id="l4-message" role="status"></p>
+        <div class="current" id="l4-current" aria-label="La teva paraula"></div>
+        <div class="tiles tiles-row" id="l4-tiles" aria-label="Lletres disponibles"></div>
+        <div class="controls">
+          <button class="btn" id="l4-clear">Esborra</button>
+          <button class="btn" id="l4-shuffle">Barreja</button>
+          <button class="btn btn-primary" id="l4-rescue">Rescat!</button>
         </div>
       </section>
     </div>
@@ -93,7 +110,8 @@
       <h3 class="step">O juga una sola prova</h3>
       <button class="btn round-btn" id="btn-start1"><strong>L'Escalada<span>3 min</span></strong>Forma paraules amb les lletres d'una altra.</button>
       <button class="btn round-btn" id="btn-start2"><strong>El penjat<span>4 min</span></strong>Compra lletres i endevina paraules d'un tema.</button>
-      <button class="btn round-btn" id="btn-start3"><strong>L'anagrama ascendent<span>1 min</span></strong>La final: cinc anagrames, cada cop més llargs.</button>
+      <button class="btn round-btn" id="btn-start3"><strong>El duel<span>30 s per ronda</span></strong>Fes la paraula més llarga abans que l'ordinador.</button>
+      <button class="btn round-btn" id="btn-start4"><strong>L'anagrama ascendent<span>1 min</span></strong>La final: cinc anagrames, cada cop més llargs.</button>
       <details class="scoring">
         <summary>Punts de L'Escalada</summary>
         <table class="scores"><tbody id="score-table"></tbody></table>
@@ -143,7 +161,35 @@
       <p class="end-score"><strong id="end2-score">0</strong> punts</p>
       <p class="card-lead" id="end2-summary"></p>
       <ul class="results" id="end2-words"></ul>
-      <button class="btn btn-primary btn-wide" id="btn-level3">Següent: la final</button>
+      <button class="btn btn-primary btn-wide" id="btn-level3">Següent: El duel</button>
+      <button class="btn btn-wide btn-home">Inici</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-duel" role="dialog" aria-modal="true" aria-labelledby="duel-title" hidden>
+    <div class="card">
+      <h2 class="card-title" id="duel-title">El duel</h2>
+      <p class="card-lead" id="duel-purse"></p>
+      <ul class="rules rules-text">
+        <li>Tu i l'ordinador teniu les mateixes lletres i 30 segons.</li>
+        <li>Guanya la ronda la paraula més llarga. Si empateu, la que ha arribat abans.</li>
+        <li>Pots millorar la teva paraula tantes vegades com vulguis.</li>
+        <li>Qui guanya 3 rondes passa a la final.</li>
+      </ul>
+      <h3 class="step">Tria el rival</h3>
+      <div id="duel-rivals"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-end3" role="dialog" aria-modal="true" aria-labelledby="end3-title" hidden>
+    <div class="card">
+      <h2 class="card-title" id="end3-title"></h2>
+      <p class="end-score"><strong id="end3-score">0</strong> punts</p>
+      <p class="card-lead" id="end3-summary"></p>
+      <ul class="results" id="end3-rounds"></ul>
+      <button class="btn btn-primary btn-wide" id="btn-level4">Següent: la final</button>
+      <button class="btn btn-primary btn-wide" id="btn-lost">Nova partida</button>
+      <button class="btn btn-primary btn-wide" id="btn-rematch">Revenja</button>
       <button class="btn btn-wide btn-home">Inici</button>
     </div>
   </div>
@@ -162,12 +208,12 @@
     </div>
   </div>
 
-  <div class="overlay" id="overlay-end3" role="dialog" aria-modal="true" aria-labelledby="end3-title" hidden>
+  <div class="overlay" id="overlay-end4" role="dialog" aria-modal="true" aria-labelledby="end4-title" hidden>
     <div class="card">
-      <h2 class="card-title" id="end3-title"></h2>
-      <p class="end-score"><strong id="end3-score">0</strong> punts</p>
-      <p class="card-lead" id="end3-summary"></p>
-      <ul class="results" id="end3-words"></ul>
+      <h2 class="card-title" id="end4-title"></h2>
+      <p class="end-score"><strong id="end4-score">0</strong> punts</p>
+      <p class="card-lead" id="end4-summary"></p>
+      <ul class="results" id="end4-words"></ul>
       <button class="btn btn-primary btn-wide" id="btn-new">Nova partida</button>
       <button class="btn btn-wide btn-home">Inici</button>
     </div>
@@ -180,8 +226,9 @@
   <script src="js/level1.js"></script>
   <script src="js/topics.js"></script>
   <script src="js/level2.js"></script>
-  <script src="js/anagrams.js"></script>
   <script src="js/level3.js"></script>
+  <script src="js/anagrams.js"></script>
+  <script src="js/level4.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

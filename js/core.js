@@ -119,12 +119,15 @@ function showOverlay(id) {
   $('game').inert = Boolean(id);
   if (id) {
     $(id).scrollTop = 0;
-    $(id).querySelector('.btn-primary, .btn')?.focus({ preventScroll: true });
+    $(id).querySelector('.btn-primary:not([hidden]), .btn:not([hidden])')?.focus({ preventScroll: true });
   }
 }
 
 /* ─── Session: the running level, its clock and pausing ──────────────────── */
-/* A level is { id, name, onKey(event), end() }. end() must be safe to call once per run. */
+/*
+ * A level is { id, name, onKey(event), end() }, optionally with onTick() and urgentMs.
+ * end() runs when the clock reaches zero or the player quits; session.remaining tells which.
+ */
 const session = {
   level: null,
   running: false,
@@ -160,6 +163,7 @@ const session = {
     this.lastTick = now;
     this.renderTimer();
     if (this.remaining === 0) this.finish();
+    else this.level.onTick?.();
   },
 
   pause() {
@@ -178,6 +182,6 @@ const session = {
   renderTimer() {
     const secs = Math.ceil(this.remaining / 1000);
     $('timer').textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-    $('btn-pause').classList.toggle('urgent', this.remaining <= URGENT_MS);
+    $('btn-pause').classList.toggle('urgent', this.remaining <= (this.level.urgentMs ?? URGENT_MS));
   },
 };
