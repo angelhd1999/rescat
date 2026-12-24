@@ -7,7 +7,7 @@ const daily = {
   },
 
   label(day) {
-    return new Date(day * 864e5).toLocaleDateString('ca', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    return new Date(day * 864e5).toLocaleDateString(LANG, { day: 'numeric', month: 'long', timeZone: 'UTC' });
   },
 
   /* { day, points, text, streak } of the last finished challenge. */
@@ -25,14 +25,15 @@ const squares = flags => flags.map(f => (f ? '🟧' : '⬜')).join('');
 
 /* Spoiler-free summary of a full game. */
 function gameSummary(points, final) {
+  const [escalada, penjat, duel, last] = T.shareNames;
   const lines = [
-    deal.day === null ? 'Rescat' : `Rescat · Repte del ${daily.label(deal.day)}`,
-    plural(points, 'punt', 'punts'),
-    `Escalada ${squares(RUNGS.map(r => l1.rungs.has(r)))}`,
-    `Penjat ${squares(l2.results.map(r => r.gain !== null))}`,
-    `Duel ${squares(l3.rounds.map(r => r.won))} (${l3.rival.name})`,
+    deal.day === null ? T.shareTitle : T.shareDaily(daily.label(deal.day)),
+    T.nPoints(points),
+    `${escalada} ${squares(RUNGS.map(r => l1.rungs.has(r)))}`,
+    `${penjat} ${squares(l2.results.map(r => r.gain !== null))}`,
+    `${duel} ${squares(l3.rounds.map(r => r.won))} (${l3.rival.name})`,
   ];
-  if (final) lines.push(`Final ${l4.rungs.map(r => (r.gain === null ? '⬜' : r.gain ? '🟧' : '🛟')).join('')}`);
+  if (final) lines.push(`${last} ${l4.rungs.map(r => (r.gain === null ? '⬜' : r.gain ? '🟧' : '🛟')).join('')}`);
   return lines.join('\n');
 }
 
@@ -43,16 +44,16 @@ function finishGame(points, final) {
   return text;
 }
 
-async function share(text, button) {
+async function share(text, button, url = location.origin + location.pathname) {
   const label = button.textContent;
-  const full = `${text}\n${location.origin}${location.pathname}`;
+  const full = `${text}\n${url}`;
   try {
     if (navigator.share) { await navigator.share({ text: full }); return; }
     await navigator.clipboard.writeText(full);
-    button.textContent = 'Copiat!';
+    button.textContent = T.copied;
   } catch (err) {
     if (err.name === 'AbortError') return; // closed the share sheet
-    button.textContent = 'No s\'ha pogut compartir';
+    button.textContent = T.cannotShare;
   }
   setTimeout(() => { button.textContent = label; }, 2000);
 }

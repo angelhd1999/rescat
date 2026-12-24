@@ -6,6 +6,11 @@ const RUNGS = [3, 4, 5, 6, 7, 8]; // the last rung means "8 or more"
 const CLUES = [[30 * 1000, 4], [60 * 1000, 2]];
 const MISSED_SHOWN = 14;
 
+/* Points by word length, also used in the duel and online. */
+const SCORE_TABLE = { 3: 1, 4: 2, 5: 5, 6: 6, 7: 7, 8: 10, 9: 15, 10: 20 };
+/* Prize for at least one word of every length. */
+const LADDER_BONUS = 15;
+
 const rungOf = length => Math.min(length, RUNGS.at(-1));
 const rungLabel = rung => (rung === RUNGS.at(-1) ? `${rung}+` : String(rung));
 
@@ -44,7 +49,7 @@ function renderLadder() {
     const el = element('div', n ? 'rung done' : 'rung');
     el.append(element('span', 'rung-len', rungLabel(rung)), element('span', 'rung-count', String(n)));
     el.setAttribute('role', 'img');
-    el.setAttribute('aria-label', `${rungLabel(rung)} lletres: ${plural(n, 'paraula', 'paraules')}`);
+    el.setAttribute('aria-label', T.rungLabel(rungLabel(rung), n));
     return el;
   }));
 }
@@ -78,9 +83,9 @@ function toggleTile(idx) {
 }
 
 function rejection(word) {
-  if (word.length < 3) return 'Mínim 3 lletres';
-  if (l1.found.has(word)) return 'Ja la tens!';
-  if (!DICTIONARY.has(word)) return 'No és al diccionari';
+  if (word.length < 3) return T.minLetters(3);
+  if (l1.found.has(word)) return T.alreadyFound;
+  if (!DICTIONARY.has(word)) return T.notInDictionary;
   return null;
 }
 
@@ -103,11 +108,11 @@ function submitWord() {
   let tone = word.length >= 7 ? 'big' : 'ok';
   let message = `+${points}`;
   if (word === l1.base) $('l1-clue').hidden = true;
-  if (word.length === l1.base.length) message = `Totes les lletres! +${points}`;
+  if (word.length === l1.base.length) message = T.usedAll(points);
   if (l1.rungs.size === RUNGS.length && l1.rungs.get(rung) === 1) {
     l1.score += LADDER_BONUS;
     tone = 'big';
-    message += ` · Escala completa! +${LADDER_BONUS}`;
+    message += T.ladderDone(LADDER_BONUS);
   }
 
   $('found-empty').hidden = true;
@@ -123,7 +128,7 @@ function submitWord() {
 /* ─── Game flow ──────────────────────────────────────────────────────────── */
 const level1 = {
   id: 'level1',
-  name: "L'Escalada",
+  name: T.names[0],
 
   start() {
     l1.base = deal.draw('bag', BASE_WORDS);
@@ -169,12 +174,12 @@ const level1 = {
     for (const [key, { text, common }] of DICTIONARY) {
       if (common && key !== l1.base && !l1.found.has(key) && canForm(key, l1.base)) missed.push(text);
     }
-    missed.sort((a, b) => b.length - a.length || a.localeCompare(b, 'ca'));
+    missed.sort((a, b) => b.length - a.length || a.localeCompare(b, LANG));
 
-    $('end-title').textContent = record ? 'Nou rècord!' : session.remaining > 0 ? 'Fi de la prova' : 'Temps!';
-    $('end-score').textContent = l1.score;
-    $('end-summary').textContent = plural(l1.found.size, 'paraula trobada', 'paraules trobades')
-      + (record ? '' : ` · Rècord: ${best}`);
+    $('end-title').textContent = record ? T.newRecord : session.remaining > 0 ? T.roundOver : T.timeUp;
+    showPoints('end', l1.score);
+    $('end-summary').textContent = T.wordsFound(l1.found.size)
+      + (record ? '' : ` · ${T.record(best)}`);
     $('end-base').replaceChildren(wordLink(DICTIONARY.get(l1.base).text));
     $('end-base').classList.toggle('got', l1.found.has(l1.base));
     $('missed').hidden = missed.length === 0;

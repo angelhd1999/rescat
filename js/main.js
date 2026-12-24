@@ -6,11 +6,12 @@ let updateReady = false; // a newer version is installed; load it when no game i
 
 function showStart() {
   if (updateReady) { location.reload(); return; }
+  online.renderButton();
   for (const [id, key] of Object.entries({
     'best-total': 'bestTotal', 'best-1': 'best', 'best-2': 'solo.level2', 'best-3': 'solo.level3', 'best-4': 'solo.level4',
   })) {
     const points = store.get(key, 0);
-    $(id).textContent = points > 0 ? `Rècord ${points}` : '';
+    $(id).textContent = points > 0 ? T.best(points) : '';
   }
 
   const today = daily.today();
@@ -19,10 +20,10 @@ function showStart() {
   const streak = result && result.day >= today - 1 ? result.streak : 0;
   $('daily-date').textContent = daily.label(today);
   $('daily-text').textContent = done
-    ? `Fet: ${plural(result.points, 'punt', 'punts')}. Comparteix-ho.`
-    : progress.load(today) ? 'A mitges: toca per continuar.'
-    : 'La mateixa partida per a tothom, un sol intent.';
-  $('daily-streak').textContent = streak > 1 ? `${streak} dies seguits` : '';
+    ? T.dailyDone(T.nPoints(result.points))
+    : progress.load(today) ? T.dailyHalf
+    : T.dailyText;
+  $('daily-streak').textContent = streak > 1 ? T.streak(streak) : '';
   const saved = progress.load();
   $('btn-continue').hidden = !saved;
   if (saved) $('continue-text').textContent = LEVEL_NAMES[saved.where.play ?? saved.where.next];
@@ -40,7 +41,7 @@ function goToNext(id) {
 
 function renderSound() {
   for (const el of document.querySelectorAll('.btn-sound')) {
-    el.textContent = sound.on ? 'So: activat' : 'So: desactivat';
+    el.textContent = sound.on ? T.soundOn : T.soundOff;
     el.setAttribute('aria-pressed', sound.on);
   }
 }
@@ -78,38 +79,56 @@ for (const el of document.querySelectorAll('.btn-sound')) {
   el.addEventListener('click', () => { sound.toggle(); renderSound(); });
 }
 
-$('btn-pause').addEventListener('click', () => session.pause());
+$('btn-pause').addEventListener('click', () => { if (online.playing()) online.askLeave(); else session.pause(); });
 $('btn-resume').addEventListener('click', () => {
   if (!session.level.waiting?.()) session.resume();
   showOverlay(null);
 });
 $('btn-end').addEventListener('click', () => session.finish());
-window.addEventListener('popstate', () => session.pause());
+window.addEventListener('popstate', () => { if (online.room) online.askLeave(); else session.pause(); });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
+  if (!document.hidden) {
+    if (online.playing()) wakeLock.hold();
+    return;
+  }
   session.pause();
   progress.leave();
 });
 window.addEventListener('pagehide', () => progress.leave());
 
 document.addEventListener('keydown', e => {
-  if (!session.running || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const level = online.wordInPlay() ? online : session.running ? session.level : null;
+  if (!level) return;
   // Enter on a focused button must press that button, not submit.
   if (e.key === 'Enter') {
     if (document.activeElement?.closest('.btn, .stat-time')) return;
     e.preventDefault();
   }
-  session.level.onKey(e);
+  level.onKey(e);
 });
 
-$('score-table').append(...[['Lletres', len => len], ['Punts', len => SCORE_TABLE[len]]].map(([label, cell]) => {
+$('score-table').append(...[[T.lettersHead, len => len], [T.points, len => SCORE_TABLE[len]]].map(([label, cell]) => {
   const row = element('tr');
   row.append(element('th', '', label), ...Object.keys(SCORE_TABLE).map(len => element('td', '', String(cell(len)))));
   return row;
 }));
-$('ladder-note').textContent = `Troba'n una de cada longitud, de 3 a 8+, i guanyes ${LADDER_BONUS} punts extra.`;
+$('ladder-note').textContent = T.ladderNote(LADDER_BONUS);
+
+$('languages').append(...Object.entries(LANGUAGES).map(([lang, name]) => {
+  const btn = element('button', 'btn', name);
+  btn.lang = lang;
+  btn.setAttribute('aria-pressed', lang === LANG);
+  btn.addEventListener('click', () => {
+    if (lang === LANG) return;
+    store.set('lang', lang);
+    location.reload();
+  });
+  return btn;
+}));
 renderSound();
 showStart();
+if (INVITE) online.openInvite(INVITE[1].toUpperCase());
 document.activeElement?.blur(); // no focus ring before the first interaction
 
 if ('serviceWorker' in navigator) {

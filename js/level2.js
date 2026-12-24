@@ -10,7 +10,7 @@ const PRICE = { consonant: 2, vowel: 3 };
 const SOLVE_BASE = 15;
 const SOLVE_PER_HIDDEN = 3;
 const WRONG_COST = 5;
-const KEY_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+const KEY_ROWS = ['QWERTYUIOP', `ASDFGHJKL${T.extraLetters}`, 'ZXCVBNM'];
 
 const l2 = {
   fromLevel1: false,
@@ -38,7 +38,7 @@ function renderBoard() {
   for (const cell of l2.cells) {
     if (cell.text === ' ') {
       groups.push(element('span', 'board-word'));
-      spoken += ', espai, ';
+      spoken += `, ${T.space}, `;
       continue;
     }
     const pos = hidden.indexOf(cell);
@@ -50,7 +50,7 @@ function renderBoard() {
       else if (l2.typed?.length === pos) className += ' cursor';
     }
     groups.at(-1).append(element('span', className, text));
-    spoken += `${text || 'buit'} `;
+    spoken += `${text || T.blank} `;
   }
   const board = $('l2-board');
   board.replaceChildren(...groups);
@@ -78,11 +78,11 @@ function renderKeys() {
 function renderLevel2() {
   const solving = l2.typed !== null;
   $('score').textContent = l2.purse;
-  $('l2-round').replaceChildren(element('strong', '', l2.topic), ` · Paraula ${l2.index + 1} de ${L2_WORDS}`);
-  $('l2-prize').replaceChildren(...(l2.revealed ? [] : ['Si la resols ara: ', element('strong', '', `+${prize()}`)]));
+  $('l2-round').replaceChildren(element('strong', '', l2.topic), T.wordOf(l2.index + 1, L2_WORDS));
+  $('l2-prize').replaceChildren(...(l2.revealed ? [] : [T.solveNow, element('strong', '', `+${prize()}`)]));
   $('l2-mode').textContent = solving
-    ? `Escriu les lletres que falten. Si falles, −${WRONG_COST}.`
-    : `Compra lletres: consonant ${PRICE.consonant}, vocal ${PRICE.vowel}`;
+    ? T.typeMissing(WRONG_COST)
+    : T.buyLetters(PRICE.consonant, PRICE.vowel);
   $('l2-mode').hidden = l2.revealed;
   $('l2-keys').hidden = l2.revealed;
   $('l2-buy').hidden = solving || l2.revealed;
@@ -90,7 +90,7 @@ function renderLevel2() {
   $('l2-back').disabled = !l2.typed?.length;
   $('l2-submit').disabled = l2.typed?.length !== hiddenCells().length;
   $('l2-next').hidden = !l2.revealed;
-  $('l2-next').textContent = l2.index + 1 < L2_WORDS ? 'Següent paraula' : 'Mira el resultat';
+  $('l2-next').textContent = l2.index + 1 < L2_WORDS ? T.nextWord : T.seeResult;
   renderBoard();
   renderKeys();
 }
@@ -99,7 +99,7 @@ function renderLevel2() {
 function loadWord() {
   l2.cells = [...l2.words[l2.index].toUpperCase()].map(text => {
     const key = normalise(text);
-    return { text, key: /^[A-Z]$/.test(key) ? key : '' };
+    return { text, key: /^[A-ZÑ]$/.test(key) ? key : '' };
   });
   l2.bought = new Set();
   l2.typed = null;
@@ -117,8 +117,8 @@ function closeWord(gain) {
   session.stop();
   renderLevel2();
   $('l2-next').focus({ preventScroll: true });
-  if (gain === null) showMessage($('l2-message'), 'Aquesta se t\'ha escapat', 'err');
-  else showMessage($('l2-message'), `Resolta! +${gain}`, 'ok', 'big');
+  if (gain === null) showMessage($('l2-message'), T.gotAway, 'err');
+  else showMessage($('l2-message'), T.solved(gain), 'ok', 'big');
 }
 
 function nextWord() {
@@ -144,10 +144,10 @@ function pressKey(key) {
   if (hiddenCells().length === 0) { closeWord(prize()); return; }
   renderLevel2();
   if (hits) {
-    showMessage($('l2-message'), `${key}: ${plural(hits, 'vegada', 'vegades')}`, 'ok');
+    showMessage($('l2-message'), T.hits(key, hits), 'ok');
     vibrate(20);
   } else {
-    wrong($('l2-message'), $('l2-board'), `No hi ha cap ${key}`);
+    wrong($('l2-message'), $('l2-board'), T.noLetter(key));
   }
 }
 
@@ -174,28 +174,24 @@ function submitSolution() {
   l2.purse = Math.max(0, l2.purse - WRONG_COST);
   l2.typed = [];
   renderLevel2();
-  wrong($('l2-message'), $('l2-board'), `No és correcta. −${WRONG_COST}`);
+  wrong($('l2-message'), $('l2-board'), T.notRight(WRONG_COST));
 }
 
 /* ─── Level flow ─────────────────────────────────────────────────────────── */
 const level2 = {
   id: 'level2',
-  name: 'El penjat',
+  name: T.names[1],
 
   /* purse: points from level 1, or undefined to play this level on its own. */
   chooseTopic(purse) {
     l2.fromLevel1 = purse !== undefined;
     l2.purse = Math.max(purse ?? L2_PRACTICE_PURSE, L2_MIN_PURSE);
-    $('topic-purse').textContent = `Tens ${plural(l2.purse, 'punt', 'punts')} per resoldre ${L2_WORDS} paraules en ${LEVEL2_MS / 60000} minuts.`
-      + (purse < L2_MIN_PURSE ? ` (Te n'hem regalat ${L2_MIN_PURSE - purse} per començar.)` : '');
+    $('topic-purse').textContent = T.topicPurse(l2.purse, L2_WORDS, LEVEL2_MS / 60000)
+      + (purse < L2_MIN_PURSE ? T.topicGift(L2_MIN_PURSE - purse) : '');
     $('topic-rules').replaceChildren(...[
-      ['Comprar una consonant', `−${PRICE.consonant}`],
-      ['Comprar una vocal', `−${PRICE.vowel}`],
-      ['Resoldre la paraula', `+${SOLVE_BASE}`],
-      ['Per cada lletra encara amagada', `+${SOLVE_PER_HIDDEN}`],
-      ['Resposta equivocada', `−${WRONG_COST}`],
-    ].map(([label, points]) => {
-      const li = element('li', '', label);
+      `−${PRICE.consonant}`, `−${PRICE.vowel}`, `+${SOLVE_BASE}`, `+${SOLVE_PER_HIDDEN}`, `−${WRONG_COST}`, // same order as T.rules
+    ].map((points, i) => {
+      const li = element('li', '', T.rules[i]);
       li.append(element('strong', '', points));
       return li;
     }));
@@ -237,14 +233,14 @@ const level2 = {
     $('btn-level3').hidden = !l2.fromLevel1;
     $('btn-again2').hidden = l2.fromLevel1;
 
-    $('end2-title').textContent = session.remaining > 0 ? 'Fi de la prova' : 'Temps!';
-    $('end2-score').textContent = l2.purse;
-    $('end2-summary').textContent = `${solved} de ${L2_WORDS} paraules resoltes`
+    $('end2-title').textContent = session.remaining > 0 ? T.roundOver : T.timeUp;
+    showPoints('end2', l2.purse);
+    $('end2-summary').textContent = T.wordsSolved(solved, L2_WORDS)
       + (l2.fromLevel1 ? '' : ` · ${recordSolo('level2', l2.purse)}`);
     $('end2-words').replaceChildren(...l2.results.map(({ text, gain }) => {
       const li = element('li', gain === null ? 'lost' : '');
       li.append(text.includes(' ') ? text : wordLink(text)); // phrases rarely have an entry
-      li.append(gain === null ? element('span', '', 'No resolta') : element('strong', '', `+${gain}`));
+      li.append(gain === null ? element('span', '', T.unsolved) : element('strong', '', `+${gain}`));
       return li;
     }));
     progress.mark(l2.fromLevel1 ? { next: 'level3' } : null);
@@ -257,7 +253,7 @@ const level2 = {
     else if (e.key === 'Escape') setSolving(false);
     else {
       const key = normalise(e.key);
-      if (/^[A-Z]$/.test(key)) pressKey(key);
+      if (/^[A-ZÑ]$/.test(key)) pressKey(key);
     }
   },
 };

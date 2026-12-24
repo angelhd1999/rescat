@@ -1,27 +1,44 @@
 'use strict';
 
-/* Shared by every level: text, saved data, clock, overlays. */
+/* Shared by every level: text, saved data, clock, overlays. T holds the texts of the current language. */
 
 const URGENT_MS = 30 * 1000;
 
 const $ = id => document.getElementById(id);
 
 /* ─── Text ───────────────────────────────────────────────────────────────── */
-/* Tile form of a word: upper case, no accents, no middle dot. Same rule as tools/lexicon.mjs. */
+/* Tile form of a word: upper case, no accents, no middle dot; Ñ stays. Same rule as tools/lexicon.mjs. */
 function normalise(str) {
-  return str.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f\u00b7]/g, '');
+  return str.toUpperCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f\u00b7]/g, '').normalize('NFC');
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+/*
+ * Fills the page: data-t puts the text before what the element holds, data-t-end after it,
+ * and the others set an attribute. Keys may point inside a list, as in "names.0".
+ */
+function translatePage() {
+  const text = key => key.split('.').reduce((value, part) => value[part], T);
+  for (const el of document.querySelectorAll('[data-t]')) el.prepend(text(el.dataset.t));
+  for (const el of document.querySelectorAll('[data-t-end]')) el.append(text(el.dataset.tEnd));
+  for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', text(el.dataset.tLabel));
+  for (const el of document.querySelectorAll('[data-t-hint]')) el.placeholder = text(el.dataset.tHint);
+  document.title = T.pageTitle;
+}
+translatePage();
+
 /* ─── Saved data (private mode may block storage; the game still works) ──── */
+/* Records and games belong to a language; Catalan came first, so its keys have no prefix. */
+const SHARED_KEYS = ['lang', 'sound', 'nick', 'playerId', 'room'];
+const storageKey = key => `rescat.${LANG === 'ca' || SHARED_KEYS.includes(key) ? '' : `${LANG}.`}${key}`;
 const store = {
   get(key, fallback) {
-    try { return JSON.parse(localStorage.getItem(`rescat.${key}`)) ?? fallback; }
+    try { return JSON.parse(localStorage.getItem(storageKey(key))) ?? fallback; }
     catch { return fallback; }
   },
   set(key, value) {
-    try { localStorage.setItem(`rescat.${key}`, JSON.stringify(value)); } catch { /* ignore */ }
+    try { localStorage.setItem(storageKey(key), JSON.stringify(value)); } catch { /* ignore */ }
   },
 };
 
@@ -35,9 +52,9 @@ function recordTotal(points) {
 /* Best score of a round played on its own. Returns the text for its result screen. */
 function recordSolo(id, points) {
   const best = store.get(`solo.${id}`, 0);
-  if (points <= best) return `Rècord: ${best}`;
+  if (points <= best) return T.record(best);
   store.set(`solo.${id}`, points);
-  return 'Nou rècord!';
+  return T.newRecord;
 }
 
 /* Wins out of games played, kept per key. */
@@ -134,10 +151,10 @@ function syncTiles(tilesEl, currentEl, letters, selected) {
   const chosen = selected.map((idx, pos) => {
     const el = element('button', 'letter', letters[idx]);
     el.dataset.pos = pos;
-    el.setAttribute('aria-label', `Treu ${letters[idx]}`);
+    el.setAttribute('aria-label', T.removeLetter(letters[idx]));
     return el;
   });
-  currentEl.replaceChildren(...(chosen.length ? chosen : [element('span', 'hint', 'Toca les lletres')]));
+  currentEl.replaceChildren(...(chosen.length ? chosen : [element('span', 'hint', T.tapLetters)]));
 }
 
 /* Adds the tile, or takes it back if it was already used. */
@@ -147,10 +164,16 @@ const toggled = (selected, idx) =>
 /* A word on a result screen, linked to its definition. */
 function wordLink(text) {
   const a = element('a', 'word-link', text);
-  a.href = `https://ca.wiktionary.org/wiki/${encodeURIComponent(text)}`;
+  a.href = `https://${LANG}.wiktionary.org/wiki/${encodeURIComponent(text)}`;
   a.target = '_blank';
   a.rel = 'noopener';
   return a;
+}
+
+/* The big number of a result screen, with its unit. */
+function showPoints(screen, points) {
+  $(`${screen}-score`).textContent = points;
+  $(`${screen}-points`).textContent = T.pointsAfter(points);
 }
 
 /* Shows a short result line that clears itself. */
@@ -249,7 +272,7 @@ const session = {
   },
 
   pause() {
-    if ($('game').inert) return; // some screen is already on top
+    if ($('game').inert || online.room) return; // some screen is already on top, or others are playing
     if (this.running) this.tick();
     if (!this.running && !this.level.waiting?.()) return; // that tick ended the level
     this.stop();

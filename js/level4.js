@@ -16,7 +16,7 @@ const l4 = {
   rescued: false, // the wildcard has been spent
 };
 
-/* Entry format: "common words|rarer accepted words" (see js/anagrams.js). */
+/* Entry format: "common words|rarer accepted words" (see js/lang/ca-anagrams.js). */
 function makeRung(length) {
   const [common, rare = ''] = deal.draw(`anagrams.${length}`, ANAGRAMS[length]).split('|');
   const [clue, ...answers] = shuffle(common.split(' '), deal.random(`clue.${length}`));
@@ -31,8 +31,8 @@ function renderClimb() {
     const el = element('li', climbed ? (rung.gain ? 'done' : 'rescued') : i === l4.index ? 'now' : '');
     el.style.setProperty('--step', i);
     el.append(
-      element('span', '', climbed ? `${rung.clue} → ${rung.solution}` : `${L4_LENGTHS[i]} lletres`),
-      element('span', 'climb-points', climbed && !rung.gain ? 'Rescat' : `+${L4_POINTS[L4_LENGTHS[i]]}`),
+      element('span', '', climbed ? `${rung.clue} → ${rung.solution}` : T.nLetters(L4_LENGTHS[i])),
+      element('span', 'climb-points', climbed && !rung.gain ? T.rescuedTag : `+${L4_POINTS[L4_LENGTHS[i]]}`),
     );
     return el;
   }));
@@ -69,7 +69,7 @@ function climb(solution, gain) {
   vibrate(20);
   if (l4.index === l4.rungs.length) { session.finish(); return; }
   loadRung();
-  showMessage($('l4-message'), gain ? `${solution}! +${gain}` : `Rescatada: ${solution}`, 'ok');
+  showMessage($('l4-message'), gain ? `${solution}! +${gain}` : T.rescued(solution), 'ok');
 }
 
 /* There is no confirm button: using the last letter submits the word. */
@@ -82,7 +82,7 @@ function tapL4(idx) {
   const solution = l4.rungs[l4.index].accepted.get(word);
   if (solution) { climb(solution, L4_POINTS[word.length]); return; }
   wrong($('l4-message'), $('l4-current'),
-    word === l4.letters ? 'Ha de ser una paraula diferent' : `${word} no és correcta`);
+    word === l4.letters ? T.mustDiffer : T.wordWrong(word));
   selectL4([]);
 }
 
@@ -96,17 +96,17 @@ function rescue() {
 /* ─── Level flow ─────────────────────────────────────────────────────────── */
 const level4 = {
   id: 'level4',
-  name: "L'anagrama ascendent",
+  name: T.names[3],
 
   /* Without arguments, plays the final on its own from zero points. */
   intro(purse = 0, fromLevel1 = false) {
     l4.purse = purse;
     l4.fromLevel1 = fromLevel1;
     $('final-purse').textContent = purse > 0
-      ? `Tens ${plural(purse, 'punt', 'punts')}. Si arribes a dalt, es doblen.`
-      : 'Si arribes a dalt, els punts es doblen.';
+      ? T.finalPurse(purse)
+      : T.finalAlone;
     const { wins, played } = tally.get('final');
-    $('final-tally').textContent = played ? `Has arribat a dalt ${wins} de ${plural(played, 'cop', 'cops')}.` : '';
+    $('final-tally').textContent = played ? T.finalTally(wins, played) : '';
     showOverlay('overlay-final');
   },
 
@@ -131,11 +131,11 @@ const level4 = {
     if (top) l4.purse *= 2;
     const record = l4.fromLevel1 && recordTotal(l4.purse);
 
-    $('end4-title').textContent = top ? 'Rescat aconseguit!' : session.remaining > 0 ? 'Fi de la prova' : 'Temps!';
-    $('end4-score').textContent = l4.purse;
+    $('end4-title').textContent = top ? T.reachedTop : session.remaining > 0 ? T.roundOver : T.timeUp;
+    showPoints('end4', l4.purse);
     $('end4-summary').textContent = [
-      top ? 'Has arribat a dalt: punts doblats' : `${l4.index} de ${l4.rungs.length} anagrames`,
-      record ? 'Nou rècord!' : l4.fromLevel1 ? `Rècord: ${store.get('bestTotal', 0)}` : recordSolo('level4', l4.purse),
+      top ? T.doubled : T.anagramsSolved(l4.index, l4.rungs.length),
+      record ? T.newRecord : l4.fromLevel1 ? T.record(store.get('bestTotal', 0)) : recordSolo('level4', l4.purse),
     ].join(' · ');
     $('end4-words').replaceChildren(...l4.rungs.map(({ clue, answers, solution, gain }) => {
       const pair = element('span');
@@ -143,7 +143,7 @@ const level4 = {
       (solution ? [solution] : answers).forEach((word, i) => pair.append(i ? ', ' : '', wordLink(word)));
       const li = element('li', gain === null ? 'lost' : '');
       li.append(pair);
-      li.append(gain ? element('strong', '', `+${gain}`) : element('span', '', gain === 0 ? 'Rescat' : 'No resolt'));
+      li.append(gain ? element('strong', '', `+${gain}`) : element('span', '', gain === 0 ? T.rescuedTag : T.notSolved));
       return li;
     }));
     progress.mark(null);

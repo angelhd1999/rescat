@@ -17,9 +17,3 @@ ESCULTURA ALCALDESSA ARQUITECTE LLIBRERIA SECRETARIA ASTEROIDE DIBUIXANT TRIPULA
 LLANTERNA PASTILLA CALENDARI CAMINADA AVENTURER CARDENAL CAMPIONAT CASTELLERS
 PALMERES
 `.trim().split(/\s+/);
-
-/* Punts per longitud de paraula */
-const SCORE_TABLE = { 3: 1, 4: 2, 5: 5, 6: 6, 7: 7, 8: 10, 9: 15, 10: 20 };
-
-/* Premi per trobar almenys una paraula de cada longitud: 3, 4, 5, 6, 7 i 8+ */
-const LADDER_BONUS = 15;

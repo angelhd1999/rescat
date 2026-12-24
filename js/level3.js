@@ -9,10 +9,11 @@ const L3_MIN_LENGTH = 4;
  * Windows must not overlap, so its words only get longer. The first step always happens, so a round
  * always has a winner.
  */
+/* id is the key of the saved results: do not translate it. */
 const RIVALS = [
-  { name: 'Aprenent', bonus: 10, steps: [[4, 8, 13, 1], [5, 17, 27, .6]] },
-  { name: 'Expert', bonus: 20, steps: [[5, 7, 12, 1], [6, 15, 25, .7]] },
-  { name: 'Campió', bonus: 40, steps: [[5, 4, 7, 1], [6, 9, 14, .9], [7, 16, 23, .6], [8, 24, 29, .25]] },
+  { id: 'Aprenent', name: T.rivals[0], bonus: 10, steps: [[4, 8, 13, 1], [5, 17, 27, .6]] },
+  { id: 'Expert', name: T.rivals[1], bonus: 20, steps: [[5, 7, 12, 1], [6, 15, 25, .7]] },
+  { id: 'Campió', name: T.rivals[2], bonus: 40, steps: [[5, 4, 7, 1], [6, 9, 14, .9], [7, 16, 23, .6], [8, 24, 29, .25]] },
 ];
 
 const l3 = {
@@ -66,7 +67,7 @@ function sideRow(name, best, wins, leading, masked) {
   const who = element('div');
   const pips = element('div', 'pips');
   pips.setAttribute('role', 'img');
-  pips.setAttribute('aria-label', plural(wins, 'ronda guanyada', 'rondes guanyades'));
+  pips.setAttribute('aria-label', T.roundsWon(wins));
   for (let i = 0; i < L3_TO_WIN; i++) pips.append(element('span', i < wins ? 'pip won' : 'pip'));
   who.append(element('div', 'side-name', name), pips);
 
@@ -76,7 +77,7 @@ function sideRow(name, best, wins, leading, masked) {
     blocks.append(...[...best.word].map(() => element('i')));
     word.append(blocks);
   } else if (best) word.append(spelling(best.word));
-  word.append(element('small', '', best ? `${best.word.length} lletres` : 'Encara res'));
+  word.append(element('small', '', best ? T.nLetters(best.word.length) : T.nothingYet));
   row.append(who, word);
   return row;
 }
@@ -85,7 +86,7 @@ function renderDuel() {
   $('score').textContent = l3.purse;
   const youLead = beats(l3.you, l3.cpu);
   $('l3-duel').replaceChildren(
-    sideRow('Tu', l3.you, roundsWon(true), youLead, false),
+    sideRow(T.you, l3.you, roundsWon(true), youLead, false),
     sideRow(l3.rival.name, l3.cpu, roundsWon(false), Boolean(l3.cpu) && !youLead, !l3.revealed),
   );
   for (const id of ['l3-current', 'l3-tiles', 'l3-controls']) $(id).hidden = l3.revealed;
@@ -125,9 +126,9 @@ function submitL3() {
   if (!session.running) return;
   const word = l3.selected.map(i => l3.base[i]).join('');
   let error = null;
-  if (word.length < L3_MIN_LENGTH) error = `Mínim ${L3_MIN_LENGTH} lletres`;
-  else if (!DICTIONARY.has(word)) error = 'No és al diccionari';
-  else if (l3.you && word.length <= l3.you.word.length) error = 'Ha de ser més llarga que la que tens';
+  if (word.length < L3_MIN_LENGTH) error = T.minLetters(L3_MIN_LENGTH);
+  else if (!DICTIONARY.has(word)) error = T.notInDictionary;
+  else if (l3.you && word.length <= l3.you.word.length) error = T.mustBeLonger;
   if (error) {
     wrong($('l3-message'), $('l3-current'), error);
     return;
@@ -137,15 +138,15 @@ function submitL3() {
   selectL3([]);
   if (word.length === l3.base.length) { closeRound(); return; }
   renderDuel();
-  showMessage($('l3-message'), beats(l3.you, l3.cpu) ? 'Vas al davant!' : 'Encara et guanya', 'ok');
+  showMessage($('l3-message'), beats(l3.you, l3.cpu) ? T.leading : T.behind, 'ok');
 }
 
 function renderRoundLabels() {
   const number = l3.rounds.length + (l3.revealed ? 0 : 1);
-  $('l3-round').textContent = `Ronda ${number} · ${L3_TO_WIN} guanyades per passar`;
+  $('l3-round').textContent = T.duelRound(number, L3_TO_WIN);
   $('l3-base').textContent = spelling(l3.base);
   const over = Math.max(roundsWon(true), roundsWon(false)) === L3_TO_WIN;
-  $('l3-next').textContent = over ? 'Mira el resultat' : 'Següent ronda';
+  $('l3-next').textContent = over ? T.seeResult : T.nextRound;
 }
 
 function closeRound() {
@@ -159,14 +160,14 @@ function closeRound() {
   renderRoundLabels();
   renderDuel();
   $('l3-next').focus({ preventScroll: true });
-  if (won) showMessage($('l3-message'), `Ronda per a tu! +${gain}`, 'ok', 'big');
-  else showMessage($('l3-message'), `Ronda per a l'ordinador`, 'err');
+  if (won) showMessage($('l3-message'), T.roundYours(gain), 'ok', 'big');
+  else showMessage($('l3-message'), T.roundCpu, 'err');
 }
 
 /* ─── Level flow ─────────────────────────────────────────────────────────── */
 const level3 = {
   id: 'level3',
-  name: 'El duel',
+  name: T.names[2],
   urgentMs: 10 * 1000,
 
   /* Without arguments, plays the duel on its own from zero points. */
@@ -174,14 +175,14 @@ const level3 = {
     l3.fromLevel1 = fromLevel1;
     l3.purse = purse;
     $('duel-purse').textContent = fromLevel1
-      ? `Portes ${plural(purse, 'punt', 'punts')}. Si perds, la partida s'acaba aquí.`
-      : 'Fes la paraula més llarga.';
+      ? T.duelPurse(purse)
+      : T.duelAlone;
     $('duel-rivals').replaceChildren(...RIVALS.map(rival => {
       const btn = element('button', 'btn round-btn');
       const title = element('strong', '', rival.name);
-      title.append(element('span', '', `+${rival.bonus} si guanyes`));
-      const { wins, played } = tally.get(rival.name);
-      btn.append(title, played ? `L'has guanyat ${wins} de ${plural(played, 'cop', 'cops')}` : 'Encara no hi has jugat');
+      title.append(element('span', '', T.ifYouWin(rival.bonus)));
+      const { wins, played } = tally.get(rival.id);
+      btn.append(title, played ? T.beaten(wins, played) : T.neverPlayed);
       btn.addEventListener('click', () => this.start(rival));
       return btn;
     }));
@@ -223,24 +224,24 @@ const level3 = {
 
   showResult() {
     const won = roundsWon(true) === L3_TO_WIN;
-    tally.add(l3.rival.name, won);
+    tally.add(l3.rival.id ?? l3.rival.name, won);
     if (won) l3.purse += l3.rival.bonus;
     const record = l3.fromLevel1 && recordTotal(l3.purse);
 
-    $('end3-title').textContent = !won ? 'Has perdut el duel' : l3.fromLevel1 ? 'Passes a la final!' : 'Has guanyat el duel!';
-    $('end3-score').textContent = l3.purse;
+    $('end3-title').textContent = !won ? T.duelLost : l3.fromLevel1 ? T.duelPassed : T.duelWon;
+    showPoints('end3', l3.purse);
     $('end3-summary').textContent = [
-      `${roundsWon(true)} a ${roundsWon(false)} contra ${l3.rival.name}`,
-      won ? `+${l3.rival.bonus} per guanyar` : '',
-      l3.fromLevel1 ? (record ? 'Nou rècord!' : '') : recordSolo('level3', l3.purse),
+      T.duelScore(roundsWon(true), roundsWon(false), l3.rival.name),
+      won ? T.forWinning(l3.rival.bonus) : '',
+      l3.fromLevel1 ? (record ? T.newRecord : '') : recordSolo('level3', l3.purse),
     ].filter(Boolean).join(' · ');
     $('end3-rounds').replaceChildren(...l3.rounds.map(r => {
       const word = best => (best ? wordLink(spelling(best.word)) : '—');
       const pair = element('span');
-      pair.append(word(r.you), ' contra ', word(r.cpu));
+      pair.append(word(r.you), T.versus, word(r.cpu));
       const li = element('li', r.won ? '' : 'lost');
       li.append(pair);
-      li.append(r.won ? element('strong', '', `+${r.gain}`) : element('span', '', 'Perduda'));
+      li.append(r.won ? element('strong', '', `+${r.gain}`) : element('span', '', T.lost));
       return li;
     }));
     const over = l3.fromLevel1 && !won;

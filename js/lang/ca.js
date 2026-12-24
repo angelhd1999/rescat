@@ -1,0 +1,110 @@
+/* Textos en català. Les altres llengües han de tenir exactament les mateixes claus (ho comprova tests/languages.cjs). */
+const T = {
+  extraLetters: '',
+  pageTitle: 'Rescat – Anagrames',
+
+  // Capçalera i botons comuns
+  points: 'Punts', pause: 'Pausa', exit: 'Surt', clear: 'Esborra', shuffle: 'Barreja', confirm: 'Confirma', back: 'Torna',
+  home: 'Inici', again: 'Torna-hi', newGame: 'Nova partida', shareIt: 'Comparteix', resume: 'Continua',
+  yourWord: 'La teva paraula', letters: 'Lletres disponibles', keyboard: 'Teclat',
+  tapLetters: 'Toca les lletres', removeLetter: l => `Treu ${l}`,
+  nPoints: n => plural(n, 'punt', 'punts'), pointsAfter: n => (n === 1 ? ' punt' : ' punts'),
+  nLetters: n => plural(n, 'lletra', 'lletres'),
+  record: n => `Rècord: ${n}`, newRecord: 'Nou rècord!', roundOver: 'Fi de la prova', timeUp: 'Temps!',
+  minLetters: n => `Mínim ${n} lletres`, notInDictionary: 'No és al diccionari',
+
+  // Inici
+  continueWith: 'Continua: ', fullGame: 'Partida completa ', dailyName: 'Repte del dia', oneRound: 'O juga una sola prova',
+  playOnline: 'Juga en línia', playOnlineSize: '2 a 4 jugadors', playOnlineText: 'Amb amics, cadascú des del seu mòbil.', backToRoom: code => `Torna a la sala ${code}`,
+  names: ["L'Escalada", 'El penjat', 'El duel', "L'anagrama ascendent"],
+  lengths: ['3 min ', '4 min ', '30 s per ronda ', '1 min '],
+  about: ["Forma paraules amb les lletres d'una altra.", "Compra lletres i endevina paraules d'un tema.",
+    "Fes la paraula més llarga abans que l'ordinador.", 'La final: cinc anagrames, cada cop més llargs.'],
+  scoring: "Punts de L'Escalada", lettersHead: 'Lletres',
+  ladderNote: bonus => `Troba'n una de cada longitud, de 3 a 8+, i guanyes ${bonus} punts extra.`,
+  soundOn: 'So: activat', soundOff: 'So: desactivat', language: 'Llengua',
+  best: n => `Rècord ${n}`,
+  dailyDone: points => `Fet: ${points}. Comparteix-ho.`, dailyHalf: 'A mitges: toca per continuar.',
+  dailyText: 'La mateixa partida per a tothom, un sol intent.', streak: n => `${n} dies seguits`,
+
+  // Pausa
+  clockStopped: 'El rellotge està aturat.', endRound: 'Acaba la prova',
+
+  // L'Escalada
+  ladderLabel: 'Escala: una paraula de cada longitud', foundLabel: 'Paraules trobades',
+  rungLabel: (rung, n) => `${rung} lletres: ${plural(n, 'paraula', 'paraules')}`,
+  l1Empty: "Forma paraules de 3 lletres o més. Una de cada longitud completa l'escala.",
+  allLetters: 'Totes les lletres: ', alreadyFound: 'Ja la tens!',
+  usedAll: n => `Totes les lletres! +${n}`, ladderDone: n => ` · Escala completa! +${n}`,
+  wordsFound: n => plural(n, 'paraula trobada', 'paraules trobades'),
+  baseReveal: 'La paraula de totes les lletres', missed: 'També hi havia',
+  nextPenjat: 'Següent: El penjat', repeatL1: "Repeteix L'Escalada",
+
+  // El penjat
+  space: 'espai', blank: 'buit', pass: 'Passa', solve: 'Resol la paraula', pickTopic: 'Tria un tema',
+  wordOf: (i, n) => ` · Paraula ${i} de ${n}`, solveNow: 'Si la resols ara: ',
+  typeMissing: cost => `Escriu les lletres que falten. Si falles, −${cost}.`,
+  buyLetters: (c, v) => `Compra lletres: consonant ${c}, vocal ${v}`,
+  nextWord: 'Següent paraula', seeResult: 'Mira el resultat',
+  gotAway: "Aquesta se t'ha escapat", solved: n => `Resolta! +${n}`,
+  hits: (letter, n) => `${letter}: ${plural(n, 'vegada', 'vegades')}`, noLetter: letter => `No hi ha cap ${letter}`,
+  notRight: cost => `No és correcta. −${cost}`,
+  topicPurse: (n, words, min) => `Tens ${plural(n, 'punt', 'punts')} per resoldre ${words} paraules en ${min} minuts.`,
+  topicGift: n => ` (Te n'hem regalat ${n} per començar.)`,
+  rules: ['Comprar una consonant', 'Comprar una vocal', 'Resoldre la paraula', 'Per cada lletra encara amagada', 'Resposta equivocada'],
+  wordsSolved: (n, all) => `${n} de ${all} paraules resoltes`, unsolved: 'No resolta', nextDuel: 'Següent: El duel',
+
+  // El duel
+  rivals: ['Aprenent', 'Expert', 'Campió'], you: 'Tu', withAll: 'Amb totes les lletres: ',
+  duelRules: ["Tu i l'ordinador teniu les mateixes lletres i 30 segons.",
+    'Guanya la ronda la paraula més llarga. Si empateu, la que ha arribat abans.',
+    'Pots millorar la teva paraula tantes vegades com vulguis.', 'Qui guanya 3 rondes passa a la final.'],
+  pickRival: 'Tria el rival', roundsWon: n => plural(n, 'ronda guanyada', 'rondes guanyades'), nothingYet: 'Encara res',
+  mustBeLonger: 'Ha de ser més llarga que la que tens', leading: 'Vas al davant!', behind: 'Encara et guanya',
+  duelRound: (i, toWin) => `Ronda ${i} · ${toWin} guanyades per passar`, nextRound: 'Següent ronda',
+  roundYours: n => `Ronda per a tu! +${n}`, roundCpu: "Ronda per a l'ordinador",
+  duelPurse: n => `Portes ${plural(n, 'punt', 'punts')}. Si perds, la partida s'acaba aquí.`, duelAlone: 'Fes la paraula més llarga.',
+  ifYouWin: n => `+${n} si guanyes`, beaten: (w, n) => `L'has guanyat ${w} de ${plural(n, 'cop', 'cops')}`, neverPlayed: 'Encara no hi has jugat',
+  duelLost: 'Has perdut el duel', duelPassed: 'Passes a la final!', duelWon: 'Has guanyat el duel!',
+  duelScore: (a, b, rival) => `${a} a ${b} contra ${rival}`, forWinning: n => `+${n} per guanyar`,
+  versus: ' contra ', lost: 'Perduda', nextFinal: 'Següent: la final',
+
+  // L'anagrama ascendent
+  climbLabel: "Escala d'anagrames", anotherWord: 'Una altra paraula amb les lletres de ', rescue: 'Rescat!', rescuedTag: 'Rescat',
+  rescued: word => `Rescatada: ${word}`, mustDiffer: 'Ha de ser una paraula diferent', wordWrong: word => `${word} no és correcta`,
+  finalRules: ["Et donem una paraula: troba'n una altra amb exactament les mateixes lletres.",
+    'Comences amb 3 lletres i puges fins a 7. Tens un minut per a tot.',
+    '«Rescat!» et resol un anagrama, sense punts. Només el pots fer servir un cop.'],
+  go: 'Som-hi', finalPurse: n => `Tens ${plural(n, 'punt', 'punts')}. Si arribes a dalt, es doblen.`,
+  finalAlone: 'Si arribes a dalt, els punts es doblen.', finalTally: (w, n) => `Has arribat a dalt ${w} de ${plural(n, 'cop', 'cops')}.`,
+  reachedTop: 'Rescat aconseguit!', doubled: 'Has arribat a dalt: punts doblats',
+  anagramsSolved: (n, all) => `${n} de ${all} anagrames`, notSolved: 'No resolt',
+
+  // Compartir
+  shareTitle: 'Rescat', shareDaily: day => `Rescat · Repte del ${day}`, shareNames: ['Escalada', 'Penjat', 'Duel', 'Final'],
+  copied: 'Copiat!', cannotShare: "No s'ha pogut compartir",
+
+  // En línia
+  onlineLead: "Paraules llargues i paraules inventades: enganya els altres i no et deixis enganyar.",
+  yourName: 'El teu nom', createRoom: 'Crea una sala', orJoin: "O entra a la sala d'algú", roomCode: 'Codi de 5 lletres', join: 'Entra',
+  privacy: "Els missatges passen per servidors públics gratuïts, xifrats amb el codi de la sala. No hi posis dades personals.",
+  needName: 'Escriu el teu nom', badCode: 'El codi té 5 lletres',
+  room: 'Sala', invite: 'Convida', inviteText: code => `Vine a jugar a Rescat! Sala ${code}`,
+  whatToPlay: 'Què jugarem?', modes: { mix: 'Una mica de tot', word: 'Paraula més llarga', fake: 'Paraula inventada' },
+  startMatch: 'Comença', needTwo: 'Calen 2 jugadors com a mínim', hostStarts: name => `Esperant que ${name} comenci`,
+  host: 'ha creat la sala', leaveRoom: 'Surt de la sala', leaveAsk: 'Vols sortir de la sala?', leaveHost: 'Has creat la sala: si surts, la partida s\'acaba per a tothom.',
+  leaveGuest: 'Podràs tornar-hi amb el mateix codi.', stay: "Queda't",
+  connecting: 'Connectant…', noConnection: 'Sense connexió. Ho continuem provant…', waitingHost: 'Esperant resposta de la sala…',
+  checkCode: 'No respon ningú. El codi és correcte?',
+  roomFull: 'La sala és plena (4 jugadors)', roomStarted: 'La partida ja ha començat', roomClosed: "La sala s'ha tancat", oldVersion: 'Tanqueu el joc i torneu-lo a obrir: hi ha versions diferents',
+  byYou: 'tu',
+  gone: 'Desconnectat', thinking: 'Pensant…', ready: 'Fet',
+  onRound: (i, n) => `Ronda ${i} de ${n}`,
+  wordHelp: bonus => `La paraula més llarga guanya +${bonus}. Si hi ha empat, la més ràpida.`,
+  writeHelp: 'Inventa una paraula que soni real per a aquesta definició', writePlaceholder: 'Paraula inventada', send: 'Envia',
+  isReal: "Aquesta és la de veritat! Guarda't el secret i inventa'n una altra", sent: word => `Has enviat «${word}»`,
+  lettersOnly: 'Només lletres, mínim 3', voteHelp: 'Quina és la paraula de veritat?', yours: 'La teva', voted: 'Vot enviat',
+  waitOthers: 'Esperant els altres…', noWord: 'Cap paraula', longest: 'La més llarga', realWord: 'La de veritat', madeUpBy: names => `Inventada per ${names}`, fromGame: 'Trampa del joc',
+  votesOf: names => `Hi han votat: ${names}`, nobody: 'Cap vot', hostNext: name => `Esperant que ${name} continuï`,
+  ranking: 'Classificació', winner: name => `Guanya ${name}!`, youWin: 'Has guanyat!', tie: 'Empat!', sameRoom: 'Una altra partida',
+};
