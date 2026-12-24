@@ -237,12 +237,13 @@ const level2 = {
     $('btn-level3').hidden = !l2.fromLevel1;
     $('btn-again2').hidden = l2.fromLevel1;
 
-    $('end2-title').textContent = session.remaining > 0 ? 'Final' : 'Temps!';
+    $('end2-title').textContent = session.remaining > 0 ? 'Fi de la prova' : 'Temps!';
     $('end2-score').textContent = l2.purse;
     $('end2-summary').textContent = `${solved} de ${L2_WORDS} paraules resoltes`
       + (l2.fromLevel1 ? '' : ` · ${recordSolo('level2', l2.purse)}`);
     $('end2-words').replaceChildren(...l2.results.map(({ text, gain }) => {
-      const li = element('li', gain === null ? 'lost' : '', text);
+      const li = element('li', gain === null ? 'lost' : '');
+      li.append(text.includes(' ') ? text : wordLink(text)); // phrases rarely have an entry
       li.append(gain === null ? element('span', '', 'No resolta') : element('strong', '', `+${gain}`));
       return li;
     }));

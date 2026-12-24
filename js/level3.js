@@ -180,7 +180,8 @@ const level3 = {
       const btn = element('button', 'btn round-btn');
       const title = element('strong', '', rival.name);
       title.append(element('span', '', `+${rival.bonus} si guanyes`));
-      btn.append(title);
+      const { wins, played } = tally.get(rival.name);
+      btn.append(title, played ? `L'has guanyat ${wins} de ${plural(played, 'cop', 'cops')}` : 'Encara no hi has jugat');
       btn.addEventListener('click', () => this.start(rival));
       return btn;
     }));
@@ -222,6 +223,7 @@ const level3 = {
 
   showResult() {
     const won = roundsWon(true) === L3_TO_WIN;
+    tally.add(l3.rival.name, won);
     if (won) l3.purse += l3.rival.bonus;
     const record = l3.fromLevel1 && recordTotal(l3.purse);
 

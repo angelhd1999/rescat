@@ -171,7 +171,7 @@ const level1 = {
     }
     missed.sort((a, b) => b.length - a.length || a.localeCompare(b, 'ca'));
 
-    $('end-title').textContent = record ? 'Nou rècord!' : session.remaining > 0 ? 'Final' : 'Temps!';
+    $('end-title').textContent = record ? 'Nou rècord!' : session.remaining > 0 ? 'Fi de la prova' : 'Temps!';
     $('end-score').textContent = l1.score;
     $('end-summary').textContent = plural(l1.found.size, 'paraula trobada', 'paraules trobades')
       + (record ? '' : ` · Rècord: ${best}`);

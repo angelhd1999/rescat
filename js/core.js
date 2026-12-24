@@ -40,6 +40,15 @@ function recordSolo(id, points) {
   return 'Nou rècord!';
 }
 
+/* Wins out of games played, kept per key. */
+const tally = {
+  add(key, won) {
+    const { wins, played } = this.get(key);
+    store.set(`tally.${key}`, { wins: wins + (won ? 1 : 0), played: played + 1 });
+  },
+  get: key => store.get(`tally.${key}`, { wins: 0, played: 0 }),
+};
+
 /* ─── Helpers ────────────────────────────────────────────────────────────── */
 function shuffle(arr, random = Math.random) {
   for (let i = arr.length - 1; i > 0; i--) {

@@ -105,6 +105,8 @@ const level4 = {
     $('final-purse').textContent = purse > 0
       ? `Tens ${plural(purse, 'punt', 'punts')}. Si arribes a dalt, es doblen.`
       : 'Si arribes a dalt, els punts es doblen.';
+    const { wins, played } = tally.get('final');
+    $('final-tally').textContent = played ? `Has arribat a dalt ${wins} de ${plural(played, 'cop', 'cops')}.` : '';
     showOverlay('overlay-final');
   },
 
@@ -125,10 +127,11 @@ const level4 = {
 
   end() {
     const top = l4.index === l4.rungs.length;
+    tally.add('final', top);
     if (top) l4.purse *= 2;
     const record = l4.fromLevel1 && recordTotal(l4.purse);
 
-    $('end4-title').textContent = top ? 'Rescat aconseguit!' : session.remaining > 0 ? 'Final' : 'Temps!';
+    $('end4-title').textContent = top ? 'Rescat aconseguit!' : session.remaining > 0 ? 'Fi de la prova' : 'Temps!';
     $('end4-score').textContent = l4.purse;
     $('end4-summary').textContent = [
       top ? 'Has arribat a dalt: punts doblats' : `${l4.index} de ${l4.rungs.length} anagrames`,
