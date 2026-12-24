@@ -1,43 +1,25 @@
 /*
- * Paraules base per al joc Rescat – Anagrames.
- * Cada entrada: { word, hint } – sense accents, majúscules.
- *
- * Per afegir un altre idioma: crear un nou fitxer amb la mateixa estructura
- * i canviar l'import a index.html.
+ * Paraules base (8-10 lletres, majúscules, sense accents ni ç).
+ * Després d'editar la llista cal regenerar el diccionari: vegeu tools/build-dictionary.mjs.
  */
+const BASE_WORDS = `
+IMPORTANT TREBALLAR PRESIDENT MISSATGE SENYORETA RESPOSTA PERSONAL ACCIDENT ESCOLTAR LLIBERTAT
+PROTEGIR SORPRESA RECORDAR CASAMENT FINESTRA MATRIMONI CONTINUAR PRINCESA TESTIMONI APARTAMENT
+CAVALLER ESTRELLA CARRETERA MINISTRE CRIATURA GOVERNADOR COMPARTIR DESCANSAR RESTAURANT RESULTAT
+PRESENTAR DESPERTAR PENSAMENT COMPROVAR EMPERADOR FRONTERA FURGONETA RECOMPENSA PERDONAR SENTIMENT
+ENTREVISTA POLLASTRE MATERIAL ESTUDIANT ESTRANGER TRANSPORT ESCENARI TEMPORADA PERIODISTA ENCANTERI
+NAIXEMENT AVENTURA TEMPORAL PREOCUPAR EXPERIMENT CEMENTIRI ETERNITAT PERSONATGE SAMARRETA PASSAPORT
+ESCRIPTORI APARCAMENT RESCATAR MATINADA PRIMAVERA ESTRUCTURA COMERCIAL LLENGUATGE CAMIONETA MANUSCRIT
+TELEGRAMA CONSELLER GUITARRA MERAVELLA PARLAMENT CAFETERIA CIUTADELLA INSTRUMENT AJUNTAMENT PASSATGER
+ENTRENADOR COMENTARI COMTESSA CARNISSER CONNECTAR INDUSTRIAL TELEFONAR TRISTESA INFORMANT ESPIRITUAL
+CATEGORIA UNIVERSAL LLIBRETA CATEDRAL ESCRIPTOR LITERATURA ASTRONAUTA ESQUERDA CISTERNA COSTELLA
+ESCULTURA ALCALDESSA ARQUITECTE LLIBRERIA SECRETARIA ASTEROIDE DIBUIXANT TRIPULANT INGREDIENT DINOSAURE
+LLANTERNA PASTILLA CALENDARI CAMINADA AVENTURER CARDENAL CAMPIONAT CASTELLERS
+PALMERES
+`.trim().split(/\s+/);
 
-const LANG = 'ca'; // Catalan
+/* Punts per longitud de paraula */
+const SCORE_TABLE = { 3: 1, 4: 2, 5: 5, 6: 6, 7: 7, 8: 10, 9: 15, 10: 20 };
 
-const BASE_WORDS = [
-  { word: "TREBALLAR",  hint: "Verb: fer feina" },
-  { word: "TEMPORADA",  hint: "Nom: un període de l'any" },
-  { word: "CALENDARI",  hint: "Nom: full del temps" },
-  { word: "PARLAMENT",  hint: "Nom: cambra legislativa" },
-  { word: "CAMPIONAT",  hint: "Nom: competició esportiva" },
-  { word: "BARCELONA",  hint: "Nom: capital de Catalunya" },
-  { word: "IMPORTANT",  hint: "Adj: de gran valor" },
-  { word: "MERAVELLA",  hint: "Nom: cosa extraordinària" },
-  { word: "CARRETERA",  hint: "Nom: via per a vehicles" },
-  { word: "MARINADES",  hint: "Nom: salses de vi i espècies" },
-  { word: "CASTELLERS", hint: "Nom: els qui fan castells humans" },
-  { word: "PERSONATGE", hint: "Nom: figura destacada" },
-  { word: "TEMPORAL",   hint: "Adj: limitat en el temps" },
-  { word: "PALMERES",   hint: "Nom: arbres tropicals" },
-  { word: "SARDINES",   hint: "Nom: peixos de la costa" },
-];
-
-/* Scoring per longitud de paraula */
-const SCORE_TABLE = {
-  3: 1,
-  4: 2,
-  5: 5,
-  6: 6,
-  7: 7,
-  8: 10,
-  9: 15,
-  10: 20,
-};
-
-function getScore(wordLength) {
-  return SCORE_TABLE[wordLength] ?? (wordLength > 10 ? 20 : 0);
-}
+/* Premi per trobar almenys una paraula de cada longitud: 3, 4, 5, 6, 7 i 8+ */
+const LADDER_BONUS = 15;
