@@ -1,154 +1,70 @@
+// El duel: five clues whose answers come with their letters out of order.
 const { chromium } = require('playwright');
 const assert = require('assert');
-(async () => {
-  const b = await chromium.launch();
-  const c = await b.newContext({ viewport: { width: 412, height: 760 }, hasTouch: true, isMobile: true });
-  const p = await c.newPage();
-  p.setDefaultTimeout(5000);
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  p.on('console', (m) => m.type() == 'error' && errs.push(m.text()));
-  await p.clock.install();
-  await p.goto(process.env.GAME_URL);
-  const num = async () => +(await p.textContent('#score'));
-  const type = async (w) => {
-    for (const ch of w) await p.locator('#l3-tiles .tile:not(.used)', { hasText: ch }).first().tap();
-  };
-  const word = (n) =>
-    p.evaluate((n) => [...DICTIONARY].find(([k, v]) => v.common && k.length == n && canForm(k, l3.base))[0], n);
-  const play = async (n) => {
-    await type(await word(n));
-    await p.tap('#l3-submit');
-  };
-  await p.tap('#btn-start3');
-  await p.locator('#duel-rivals .btn').nth(1).tap();
-  const plan = (...a) =>
-    p.evaluate(async (a) => {
-      l3.plan = a.map(([n, at]) => ({
-        word: [...DICTIONARY].filter(([k, v]) => v.common && k.length == n && canForm(k, l3.base)).at(-1)[0],
-        at,
-      }));
-    }, a);
-  // R1 tie: cpu first => lose
-  await plan([5, 3000]);
-  await p.clock.runFor(4000);
-  assert.equal(await p.locator('.masked i').count(), 5);
-  await play(5);
-  assert.equal(await p.textContent('#l3-message'), 'Encara et guanya');
-  await play(4);
-  assert(/més llarga/.test(await p.textContent('#l3-message')));
-  await p.tap('#btn-pause');
-  await p.clock.runFor(60000);
-  assert(await p.isVisible('#overlay-pause'));
-  await p.tap('#btn-resume');
-  await p.clock.runFor(27000);
-  assert(await p.isVisible('#l3-next'));
-  assert.equal(await p.evaluate('l3.rounds[0].won'), false);
-  await p.tap('#l3-next');
-  // R2 tie: you first => win
-  await plan([5, 5000]);
-  await play(5);
-  await p.clock.runFor(31000);
-  assert.equal(await p.evaluate('l3.rounds[1].won'), true);
-  assert.equal(await num(), 5);
-  await p.tap('#l3-next');
-  // R3 all letters ends at once
-  await type(await p.evaluate('l3.base'));
-  await p.tap('#l3-submit');
-  assert(await p.isVisible('#l3-next'));
-  await p.tap('#l3-next');
-  // R4 keyboard, longer beats earlier
-  await plan([5, 100]);
-  await p.clock.runFor(500);
-  await p.evaluate(() => document.activeElement.blur());
-  await p.keyboard.type((await word(6)).toLowerCase());
-  await p.keyboard.press('Enter');
-  await p.clock.runFor(31000);
-  assert.equal(await p.textContent('#l3-next'), 'Mira el resultat');
-  const pts = await num();
-  await p.tap('#l3-next');
-  assert.equal(+(await p.textContent('#end3-score')), pts + 20);
-  assert(await p.isVisible('#btn-rematch'));
-  assert(!(await p.isVisible('#btn-level4')));
-  // lose a full game by idling
-  await p.evaluate('session.stop();level3.intro(50,true)');
-  await p.locator('#duel-rivals .btn').nth(2).tap();
-  for (let i = 0; i < 3; i++) {
-    await p.clock.runFor(31000);
-    await p.tap('#l3-next');
-  }
-  assert(await p.isVisible('#btn-lost'));
-  assert(!(await p.isVisible('#btn-level4')));
-  console.log(await p.textContent('#end3-title'), '|', await p.textContent('#end3-summary'));
-  // quit
-  await p.tap('#overlay-end3 .btn-home');
-  await p.tap('#btn-start3');
-  await p.locator('#duel-rivals .btn').first().tap();
-  await p.tap('#btn-pause');
-  await p.tap('#btn-end');
-  assert(await p.isVisible('#btn-rematch'));
-  await p.tap('#btn-rematch');
-  await p.locator('#duel-rivals .btn').first().tap();
-  // rival stats
-  console.log(
-    await p.evaluate(() =>
-      RIVALS.map((r) => {
-        const c = {};
-        let bad = 0;
-        for (let i = 0; i < 3000; i++) {
-          const base = BASE_WORDS[i % BASE_WORDS.length];
-          const q = planRival(base, r.steps);
-          if (!q.length || q.some((s, j) => s.at >= 30000 || (j && s.at <= q[j - 1].at) || !canForm(s.word, base)))
-            bad++;
-          const n = q.at(-1)?.word.length;
-          c[n] = (c[n] || 0) + 1;
-        }
-        return r.name + ' ' + JSON.stringify(c) + ' bad ' + bad;
-      }).join('\n'),
-    ),
-  );
-  await p.evaluate(() => {
-    l3.base = 'PERSONATGE';
-    l3.order = [...l3.base].map((_, i) => i);
-    l3.selected = [];
-    shuffleL3();
-    l3.you = { word: 'PERSONATGE', at: 1 };
-    l3.cpu = { word: 'PERSONATGE', at: 2 };
-    renderDuel();
-  });
-  for (const [w, h] of [
-    [320, 520],
-    [360, 640],
-    [412, 760],
-  ]) {
-    await p.setViewportSize({ width: w, height: h });
-    console.log(
-      w,
-      h,
-      JSON.stringify(
-        await p.evaluate(() => [
-          document.documentElement.scrollWidth,
-          $('l3-submit').getBoundingClientRect().bottom,
-          $('l3-round').getBoundingClientRect().bottom,
-          $('l3-duel').firstChild.getBoundingClientRect().top,
-          $('l3-duel').lastChild.getBoundingClientRect().bottom,
-          $('l3-message').getBoundingClientRect().top,
-        ]),
-      ),
-    );
-  }
 
-  const q = await c.newPage();
-  await q.goto(process.env.GAME_URL);
-  await q.evaluate(() => navigator.serviceWorker.ready);
-  await q.reload();
-  await c.setOffline(true);
-  await q.reload();
-  await q.tap('#btn-start3');
-  assert(await q.isVisible('#overlay-duel'));
-  assert.deepEqual(errs, []);
-  await b.close();
-})().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+(async () => {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 412, height: 760 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.clock.install();
+  await page.goto(process.env.GAME_URL);
+  const type = async word => {
+    for (const ch of word) await page.locator('#l3-tiles .tile:not(.used)', { hasText: ch }).first().tap();
+  };
+  const letters = () => page.evaluate('l3.letters');
+
+  await page.tap('#btn-start3');
+  await page.tap('#btn-duel');
+  assert.equal(await page.textContent('#l3-answer'), '');
+  // Wrong tries are free
+  await page.evaluate(() => { l3.answer = 'Volcà'; l3.letters = 'VOLCA'; l3.order = [0, 1, 2, 3, 4]; level3.redraw(); });
+  await type('CAVOL');
+  assert(/no és correcta/.test(await page.textContent('#l3-message')));
+  await type('VOLCA');
+  assert.equal(await page.textContent('#score'), '20 €');
+  assert.equal(await page.textContent('#l3-answer'), 'Volcà');
+
+  // Time up shows the answer and the clock waits
+  await page.tap('#l3-next');
+  await page.clock.runFor(16000);
+  assert(await page.isVisible('#l3-next'));
+  assert.notEqual(await page.textContent('#l3-answer'), '');
+  await page.clock.runFor(20000);
+  await page.tap('#l3-next');
+
+  await page.tap('#l3-shuffle');
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.type((await letters()).toLowerCase());
+  await page.tap('#l3-next');
+  await type(await letters());
+  await page.tap('#l3-next');
+
+  // The longest answer and the longest clue fit
+  await page.evaluate(() => {
+    const longest = part => CLUES.map(c => c.split('|')[part]).sort((a, b) => b.length - a.length)[0];
+    l3.clue = longest(0); l3.letters = normalise(longest(1)); l3.order = [...l3.letters].map((_, i) => i); level3.redraw();
+  });
+  for (const [width, height] of [[320, 520], [360, 640], [412, 760]]) {
+    await page.setViewportSize({ width, height });
+    const [scroll, bottom, clue, message] = await page.evaluate(() => [document.documentElement.scrollWidth,
+      $('l3-shuffle').getBoundingClientRect().bottom, $('l3-clue').getBoundingClientRect().bottom, $('l3-message').getBoundingClientRect().top]);
+    assert(scroll <= width && bottom <= height && clue <= message, `${width}x${height}: ${[scroll, bottom, clue, message]}`);
+  }
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-duel.png` });
+
+  // Quitting goes to the results
+  await page.tap('#btn-pause');
+  await page.tap('#btn-end');
+  assert.equal(await page.textContent('#end3-score'), '60');
+  assert(/^3 de 5 pistes · Nou rècord!/.test(await page.textContent('#end3-summary')));
+  assert.equal(await page.locator('#end3-rounds li').count(), 5);
+  assert(!await page.isVisible('#btn-level4'));
+  await page.tap('#btn-rematch');
+  assert(await page.isVisible('#overlay-duel'));
+
+  assert.deepEqual(errors, []);
+  await browser.close();
+})().catch(e => { console.error(e); process.exit(1); });

@@ -1,198 +1,189 @@
-/* Level 2, El penjat: choose a topic and spend points on letters to solve five words. */
+/*
+ * El penjat: a grid of seven words on one topic, from 3 to 9 letters. One minute to buy letters for the
+ * whole grid with the points won so far, and one more to solve the words, which pay in euros.
+ */
 
-const LEVEL2_MS = 4 * 60 * 1000;
-const L2_WORDS = 5;
-const L2_TOPICS_OFFERED = 3;
-const L2_MIN_PURSE = 20; // a poor level 1 must still allow buying a few letters
-const L2_PRACTICE_PURSE = 40; // when played without level 1
-const PRICE = { consonant: 2, vowel: 3 };
-// Tuned so that buying about half the letters still pays for almost every word.
-const SOLVE_BASE = 15;
-const SOLVE_PER_HIDDEN = 3;
-const WRONG_COST = 5;
+const L2_BUY_MS = 60 * 1000;
+const L2_SOLVE_MS = 60 * 1000;
+const L2_LENGTHS = [3, 4, 5, 6, 7, 8, 9];
+const L2_TOPICS_OFFERED = 4;
+const L2_MIN_PURSE = 60; // poor first rounds must still allow buying a few letters
+const L2_PRACTICE_PURSE = 120; // when played on its own
+const PRICES = [['AEIOU', 30], ['CLNRST', 20], ['BDFGMPV', 15], ['', 10]]; // the last one is for the other letters
 const KEY_ROWS = ['QWERTYUIOP', `ASDFGHJKL${T.extraLetters}`, 'ZXCVBNM'];
 
 const l2 = {
   fromLevel1: false,
-  purse: 0,
+  phase: 'buy',      // 'buy', 'ready' (clock stopped before solving) or 'solve'
+  points: 0,         // left to spend
+  purse: 0,          // euros
   topic: '',
-  words: [],
-  index: 0,
-  cells: [],         // { text, key }; key is '' for spaces, hyphens and middle dots
+  words: [],         // { text, keys, gain }; gain is null until solved
+  index: 0,          // the word being solved
   bought: new Set(),
-  typed: null,       // null while buying; array of letters while solving
-  revealed: false,   // the answer is showing, waiting for "next"
-  results: [],       // { text, gain }; gain is null when not solved
+  typed: [],
 };
 
 const isVowel = key => 'AEIOU'.includes(key);
-const priceOf = key => (isVowel(key) ? PRICE.vowel : PRICE.consonant);
-const hiddenCells = () => l2.cells.filter(c => c.key && !l2.bought.has(c.key));
-const prize = () => SOLVE_BASE + SOLVE_PER_HIDDEN * hiddenCells().length;
+const priceOf = key => PRICES.find(([letters]) => !letters || letters.includes(key))[1];
+const euroPrize = length => 5 * length; // 15 € for 3 letters, 45 € for 9
+const hiddenKeys = word => word.keys.filter(key => !l2.bought.has(key));
+const unsolved = () => l2.words.filter(word => word.gain === null);
 
 /* ─── Rendering ──────────────────────────────────────────────────────────── */
 function renderBoard() {
-  const hidden = hiddenCells();
-  const groups = [element('span', 'board-word')];
-  let spoken = '';
-  for (const cell of l2.cells) {
-    if (cell.text === ' ') {
-      groups.push(element('span', 'board-word'));
-      spoken += `, ${T.space}, `;
-      continue;
-    }
-    const pos = hidden.indexOf(cell);
-    let text = cell.text;
-    let className = cell.key ? 'cell' : 'cell fixed';
-    if (pos >= 0 && !l2.revealed) {
-      text = l2.typed?.[pos] ?? '';
-      if (text) className += ' typed';
-      else if (l2.typed?.length === pos) className += ' cursor';
-    }
-    groups.at(-1).append(element('span', className, text));
-    spoken += `${text || T.blank} `;
-  }
-  const board = $('l2-board');
-  board.replaceChildren(...groups);
-  board.style.setProperty('--n', Math.max(...groups.map(g => g.children.length)));
-  board.setAttribute('aria-label', spoken);
-  board.classList.toggle('solved', l2.revealed && l2.results.at(-1).gain !== null);
-  board.classList.toggle('missed', l2.revealed && l2.results.at(-1).gain === null);
+  $('l2-board').replaceChildren(...l2.words.map((word, i) => {
+    const solved = word.gain !== null;
+    const now = l2.phase === 'solve' && i === l2.index && !solved;
+    const row = element('div', solved ? 'grid-row solved' : now ? 'grid-row now' : 'grid-row');
+    let hidden = 0;
+    let spoken = '';
+    const letters = [...word.text.toUpperCase()].filter(ch => ch !== '·');
+    row.append(...word.keys.map((key, at) => {
+      let text = '';
+      let className = 'cell';
+      if (solved || l2.bought.has(key)) text = letters[at];
+      else {
+        if (now) {
+          text = l2.typed[hidden] ?? '';
+          if (text) className += ' typed';
+          else if (l2.typed.length === hidden) className += ' cursor';
+        }
+        hidden++;
+      }
+      spoken += `${text || T.blank} `;
+      return element('span', className, text);
+    }), element('span', 'grid-prize', `${euroPrize(word.keys.length)} €`));
+    row.setAttribute('role', 'img');
+    row.setAttribute('aria-label', spoken);
+    return row;
+  }));
 }
 
 /* Updates keys in place: replacing them would drop taps when typing with two thumbs. */
 function renderKeys() {
-  const solving = l2.typed !== null;
-  const full = solving && l2.typed.length === hiddenCells().length;
+  const buying = l2.phase === 'buy';
   for (const el of document.querySelectorAll('#l2-keys .key')) {
     const { key } = el.dataset;
     const bought = l2.bought.has(key);
-    const hit = bought && l2.cells.some(c => c.key === key);
+    const hit = bought && l2.words.some(word => word.keys.includes(key));
     el.classList.toggle('hit', hit);
     el.classList.toggle('miss', bought && !hit);
-    // Bought letters are already placed (or absent), so they never belong in a gap.
-    el.disabled = bought || (solving ? full : l2.purse < priceOf(key));
+    el.lastChild.hidden = !buying;
+    el.disabled = bought || (buying && l2.points < priceOf(key)); // bought letters never belong in a gap
   }
 }
 
 function renderLevel2() {
-  const solving = l2.typed !== null;
-  $('score').textContent = l2.purse;
-  $('l2-round').replaceChildren(element('strong', '', l2.topic), T.wordOf(l2.index + 1, L2_WORDS));
-  $('l2-prize').replaceChildren(...(l2.revealed ? [] : [T.solveNow, element('strong', '', `+${prize()}`)]));
-  $('l2-mode').textContent = solving
-    ? T.typeMissing(WRONG_COST)
-    : T.buyLetters(PRICE.consonant, PRICE.vowel);
-  $('l2-mode').hidden = l2.revealed;
-  $('l2-keys').hidden = l2.revealed;
-  $('l2-buy').hidden = solving || l2.revealed;
-  $('l2-solving').hidden = !solving || l2.revealed;
-  $('l2-back').disabled = !l2.typed?.length;
-  $('l2-submit').disabled = l2.typed?.length !== hiddenCells().length;
-  $('l2-next').hidden = !l2.revealed;
-  $('l2-next').textContent = l2.index + 1 < L2_WORDS ? T.nextWord : T.seeResult;
+  const { phase } = l2;
+  $('score').textContent = phase === 'buy' ? l2.points : T.euros(l2.purse);
+  $('l2-round').replaceChildren(element('strong', '', l2.topic));
+  $('l2-mode').textContent = phase === 'buy' ? T.buyLetters : phase === 'ready' ? T.readyToSolve : T.solveHelp;
+  $('l2-keys').hidden = $('l2-message').hidden = phase === 'ready';
+  $('l2-solving').hidden = phase !== 'solve';
+  $('l2-solve').hidden = phase === 'solve';
+  $('l2-solve').classList.toggle('btn-primary', phase === 'ready');
+  $('l2-back').disabled = !l2.typed.length;
+  $('l2-pass').disabled = unsolved().length < 2;
   renderBoard();
   renderKeys();
 }
 
-/* ─── Playing a word ─────────────────────────────────────────────────────── */
-function loadWord() {
-  l2.cells = [...l2.words[l2.index].toUpperCase()].map(text => {
-    const key = normalise(text);
-    return { text, key: /^[A-ZÑ]$/.test(key) ? key : '' };
-  });
-  l2.bought = new Set();
-  l2.typed = null;
-  l2.revealed = false;
-  $('l2-message').textContent = '';
-  renderLevel2();
-}
-
-/* Shows the answer and stops the clock until the player moves on. */
-function closeWord(gain) {
-  l2.results.push({ text: l2.words[l2.index], gain });
-  if (gain !== null) l2.purse += gain;
-  l2.typed = null;
-  l2.revealed = true;
-  session.stop();
-  renderLevel2();
-  $('l2-next').focus({ preventScroll: true });
-  if (gain === null) showMessage($('l2-message'), T.gotAway, 'err');
-  else showMessage($('l2-message'), T.solved(gain), 'ok', 'big');
-}
-
-function nextWord() {
-  if (!l2.revealed) return;
-  if (l2.index + 1 >= L2_WORDS) { session.finish(); return; }
-  l2.index++;
-  loadWord();
-  session.resume();
-}
-
-function pressKey(key) {
-  if (!session.running || l2.bought.has(key)) return;
-  if (l2.typed) {
-    if (l2.typed.length < hiddenCells().length) l2.typed.push(key);
-    renderLevel2();
-    return;
-  }
+/* ─── Buying ─────────────────────────────────────────────────────────────── */
+function buy(key) {
   const price = priceOf(key);
-  if (l2.purse < price) return;
-  l2.purse -= price;
+  if (l2.bought.has(key) || l2.points < price) return;
+  l2.points -= price;
   l2.bought.add(key);
-  const hits = l2.cells.filter(c => c.key === key).length;
-  if (hiddenCells().length === 0) { closeWord(prize()); return; }
+  const hits = l2.words.flatMap(word => word.keys).filter(k => k === key).length;
   renderLevel2();
   if (hits) {
     showMessage($('l2-message'), T.hits(key, hits), 'ok');
     vibrate(20);
-  } else {
-    wrong($('l2-message'), $('l2-board'), T.noLetter(key));
-  }
+  } else wrong($('l2-message'), $('l2-board'), T.noLetter(key));
 }
 
-function setSolving(on) {
-  if (!session.running) return;
-  l2.typed = on ? [] : null;
+/* ─── Solving ────────────────────────────────────────────────────────────── */
+function startSolving() {
+  l2.phase = 'solve';
+  l2.typed = [];
+  // Words with every letter in sight are already solved.
+  for (const word of l2.words) if (!hiddenKeys(word).length) solveWord(word);
+  l2.index = Math.max(0, l2.words.findIndex(word => word.gain === null));
+  session.start(level2, L2_SOLVE_MS);
+  level2.redraw();
+  if (!unsolved().length) session.finish();
+}
+
+function solveWord(word) {
+  word.gain = euroPrize(word.keys.length);
+  l2.purse += word.gain;
+}
+
+/* The following word still to solve, going round the grid. */
+function nextUnsolved() {
+  const n = l2.words.length;
+  for (let step = 1; step <= n; step++) {
+    const i = (l2.index + step) % n;
+    if (l2.words[i].gain === null) { l2.index = i; break; }
+  }
+  l2.typed = [];
+}
+
+/* There is no confirm button: the last letter submits the word. Wrong guesses are free. */
+function typeKey(key) {
+  if (l2.bought.has(key)) return;
+  const word = l2.words[l2.index];
+  const hidden = hiddenKeys(word);
+  l2.typed.push(key);
+  if (l2.typed.length < hidden.length) { renderLevel2(); return; }
+  if (hidden.every((k, i) => k === l2.typed[i])) {
+    solveWord(word);
+    vibrate(20);
+    if (!unsolved().length) { renderLevel2(); session.finish(); return; }
+    nextUnsolved();
+    renderLevel2();
+    showMessage($('l2-message'), `${word.text}! ${T.solved(word.gain)}`, 'ok');
+    return;
+  }
+  l2.typed = [];
   renderLevel2();
+  wrong($('l2-message'), $('l2-board').children[l2.index], T.notRight);
+}
+
+function pressKey(key) {
+  if (!session.running) return;
+  if (l2.phase === 'buy') buy(key);
+  else typeKey(key);
 }
 
 function eraseTyped() {
-  if (!session.running || !l2.typed) return;
+  if (!session.running || l2.phase !== 'solve') return;
   l2.typed.pop();
   renderLevel2();
 }
 
-function submitSolution() {
-  const hidden = hiddenCells();
-  if (!session.running || l2.typed?.length !== hidden.length) return;
-  if (hidden.every((cell, i) => cell.key === l2.typed[i])) {
-    vibrate(20);
-    closeWord(prize());
-    return;
-  }
-  l2.purse = Math.max(0, l2.purse - WRONG_COST);
-  l2.typed = [];
+function skipWord() {
+  if (!session.running || l2.phase !== 'solve') return;
+  nextUnsolved();
   renderLevel2();
-  wrong($('l2-message'), $('l2-board'), T.notRight(WRONG_COST));
 }
 
 /* ─── Level flow ─────────────────────────────────────────────────────────── */
 const level2 = {
   id: 'level2',
   name: T.names[1],
+  urgentMs: 15 * 1000,
 
-  /* purse: points from level 1, or undefined to play this level on its own. */
-  chooseTopic(purse) {
-    l2.fromLevel1 = purse !== undefined;
-    l2.purse = Math.max(purse ?? L2_PRACTICE_PURSE, L2_MIN_PURSE);
-    $('topic-purse').textContent = T.topicPurse(l2.purse, L2_WORDS, LEVEL2_MS / 60000)
-      + (purse < L2_MIN_PURSE ? T.topicGift(L2_MIN_PURSE - purse) : '');
-    $('topic-rules').replaceChildren(...[
-      `−${PRICE.consonant}`, `−${PRICE.vowel}`, `+${SOLVE_BASE}`, `+${SOLVE_PER_HIDDEN}`, `−${WRONG_COST}`, // same order as T.rules
-    ].map((points, i) => {
+  /* points: those of the rounds before, or undefined to play this round on its own. */
+  chooseTopic(points) {
+    l2.fromLevel1 = points !== undefined;
+    l2.points = Math.max(points ?? L2_PRACTICE_PURSE, L2_MIN_PURSE);
+    $('topic-purse').textContent = T.topicPurse(l2.points)
+      + (points < L2_MIN_PURSE ? T.topicGift(L2_MIN_PURSE - points) : '');
+    $('topic-rules').replaceChildren(...[...PRICES.map(([, price]) => `−${price}`), `${euroPrize(3)}–${euroPrize(9)} €`].map((text, i) => {
       const li = element('li', '', T.rules[i]);
-      li.append(element('strong', '', points));
+      li.append(element('strong', '', text));
       return li;
     }));
     $('topic-list').replaceChildren(...shuffle(Object.keys(TOPICS), deal.random('topics')).slice(0, L2_TOPICS_OFFERED).map(topic => {
@@ -205,42 +196,41 @@ const level2 = {
   },
 
   start(topic) {
-    l2.topic = topic;
-    l2.words = [];
-    // A bag that refills mid-game could deal the same word twice.
-    while (l2.words.length < L2_WORDS) {
-      const word = deal.draw(`topic.${topic}`, TOPICS[topic], L2_WORDS);
-      if (!l2.words.includes(word)) l2.words.push(word);
-    }
-    l2.index = 0;
-    l2.results = [];
-    loadWord();
-    session.start(this, LEVEL2_MS);
+    this.load(topic, L2_LENGTHS.map(length =>
+      deal.draw(`topic.${topic}.${length}`, TOPICS[topic].filter(word => normalise(word).length === length))));
+    session.start(this, L2_BUY_MS);
   },
 
-  waiting: () => l2.revealed,
+  load(topic, words) {
+    Object.assign(l2, { topic, phase: 'buy', purse: 0, index: 0, typed: [], bought: new Set() });
+    l2.words = words.map(text => ({ text, keys: [...normalise(text)], gain: null }));
+    this.redraw();
+  },
+
+  waiting: () => l2.phase === 'ready',
 
   redraw() {
     $('l2-message').textContent = '';
     renderLevel2();
   },
 
+  /* The end of the first minute leads to the second; quitting (time left) goes to the results. */
   end() {
-    for (const text of l2.words.slice(l2.results.length)) l2.results.push({ text, gain: null });
-    const solved = l2.results.filter(r => r.gain !== null).length;
-    // Practice games start with free points, so only full games set the record.
-    if (l2.fromLevel1) recordTotal(l2.purse);
+    if (session.remaining === 0 && l2.phase === 'buy') {
+      l2.phase = 'ready';
+      renderLevel2();
+      $('l2-solve').focus({ preventScroll: true });
+      return;
+    }
     $('btn-level3').hidden = !l2.fromLevel1;
     $('btn-again2').hidden = l2.fromLevel1;
-
-    $('end2-title').textContent = session.remaining > 0 ? T.roundOver : T.timeUp;
-    showPoints('end2', l2.purse);
-    $('end2-summary').textContent = T.wordsSolved(solved, L2_WORDS)
-      + (l2.fromLevel1 ? '' : ` · ${recordSolo('level2', l2.purse)}`);
-    $('end2-words').replaceChildren(...l2.results.map(({ text, gain }) => {
+    $('end2-title').textContent = unsolved().length ? (session.remaining > 0 ? T.roundOver : T.timeUp) : T.gridDone;
+    showPoints('end2', l2.purse, true);
+    $('end2-summary').textContent = T.wordsSolved(l2.words.length - unsolved().length, l2.words.length)
+      + (l2.fromLevel1 ? '' : ` · ${recordSolo('grid', l2.purse)}`);
+    $('end2-words').replaceChildren(...l2.words.map(({ text, gain }) => {
       const li = element('li', gain === null ? 'lost' : '');
-      li.append(text.includes(' ') ? text : wordLink(text)); // phrases rarely have an entry
-      li.append(gain === null ? element('span', '', T.unsolved) : element('strong', '', `+${gain}`));
+      li.append(wordLink(text), gain === null ? element('span', '', T.unsolved) : element('strong', '', `+${T.euros(gain)}`));
       return li;
     }));
     progress.mark(l2.fromLevel1 ? { next: 'level3' } : null);
@@ -248,9 +238,8 @@ const level2 = {
   },
 
   onKey(e) {
-    if (e.key === 'Enter') { if (l2.typed) submitSolution(); else setSolving(true); }
+    if (e.key === 'Enter') skipWord();
     else if (e.key === 'Backspace') eraseTyped();
-    else if (e.key === 'Escape') setSolving(false);
     else {
       const key = normalise(e.key);
       if (/^[A-ZÑ]$/.test(key)) pressKey(key);
@@ -263,6 +252,7 @@ $('l2-keys').append(...KEY_ROWS.map(row => {
   const rowEl = element('div', 'key-row');
   for (const key of row) {
     const el = element('button', isVowel(key) ? 'key vowel' : 'key', key);
+    el.append(element('small', '', priceOf(key)));
     el.dataset.key = key;
     rowEl.append(el);
   }
@@ -272,9 +262,6 @@ $('l2-keys').addEventListener('click', e => {
   const key = e.target.closest('.key');
   if (key && !key.disabled) pressKey(key.dataset.key);
 });
-$('l2-solve').addEventListener('click', () => setSolving(true));
-$('l2-cancel').addEventListener('click', () => setSolving(false));
+$('l2-solve').addEventListener('click', startSolving);
 $('l2-back').addEventListener('click', eraseTyped);
-$('l2-submit').addEventListener('click', submitSolution);
-$('l2-pass').addEventListener('click', () => { if (session.running) closeWord(null); });
-$('l2-next').addEventListener('click', nextWord);
+$('l2-pass').addEventListener('click', skipWord);

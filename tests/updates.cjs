@@ -40,6 +40,8 @@ const assert = require('assert');
   // A round played on its own can be replayed, and leads nowhere else
   await page.tap('#btn-start2');
   await page.locator('#topic-list .btn').first().tap();
+  await page.tap('#l2-solve');
+  await page.evaluate(() => hiddenKeys(l2.words[0]).forEach(typeKey));
   await page.tap('#btn-pause');
   await page.tap('#btn-end');
   assert(!await page.isVisible('#btn-level3'));
@@ -47,7 +49,7 @@ const assert = require('assert');
   await page.tap('#btn-again2');
   assert(await page.isVisible('#overlay-topic'));
   await page.reload();
-  assert.equal(await page.textContent('#best-2'), 'Rècord 40');
+  assert.equal(await page.textContent('#best-2'), 'Rècord 15');
 
   // Playing something else must not reset the daily challenge, nor the other way round
   await page.tap('#btn-daily');
@@ -77,9 +79,10 @@ const assert = require('assert');
       if (seen.size !== Math.floor(items.length / perDay) * perDay) bad.push(name);
     };
     check('bag', BASE_WORDS, 1);
-    check('duel', BASE_WORDS, 6);
+    check('clues', CLUES, 5);
+    check('verses', VERSES, 3);
     for (const [length, items] of Object.entries(ANAGRAMS)) check(`anagrams.${length}`, items, 1);
-    for (const [topic, items] of Object.entries(TOPICS)) check(`topic.${topic}`, items, 5);
+    for (const [topic, items] of Object.entries(TOPICS)) for (const n of L2_LENGTHS) check(`topic.${topic}.${n}`, items.filter(w => normalise(w).length === n), 1);
     return bad;
   });
   assert.deepEqual(repeats, []);

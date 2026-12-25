@@ -1,60 +1,67 @@
-/* Temas y palabras de El ahorcado. Mínimo 5 letras en total y máximo 12 por palabra. */
+/* El penjat: topics and their words, one line for each length from 3 to 9 letters. */
 const TOPICS = Object.fromEntries(Object.entries({
-  'Animales': `elefante, jirafa, cocodrilo, mariposa, ardilla, tortuga, zorro, caracol, murciélago, pingüino, hormiga, ballena,
-    erizo, jabalí, abeja, camello, caballo, conejo, gallina, oveja, cabra, ternera, paloma, golondrina, gorrión, gaviota,
-    águila, halcón, cigüeña, flamenco, avestruz, tiburón, calamar, cangrejo, langosta, medusa, lagartija, salamandra, araña,
-    escorpión, mosquito, libélula, mariquita, ciervo, nutria, tigre, leopardo, hipopótamo, rinoceronte, canguro, chimpancé`,
-  'Cocina': `tortilla de patatas, gazpacho, paella, croquetas, cocido madrileño, churros, jamón serrano, fabada, pulpo a la gallega,
-    salmorejo, ensaladilla, albóndigas, lentejas, garbanzos, pimientos, empanada, calamares, boquerones, chorizo, morcilla,
-    turrón, polvorones, torrijas, natillas, arroz con leche, flan de huevo, roscón de Reyes, mantecados, magdalenas, pan con tomate,
-    patatas bravas, ajoblanco, migas, bacalao, gambas al ajillo, aceitunas, queso manchego, pisto, berenjenas, espinacas,
-    sopa de ajo, menestra, buñuelos, rosquillas, pestiños, lomo embuchado, caldereta, escabeche, mermelada, alcachofas`,
-  'Naturaleza': `montaña, cascada, bosque, arcoíris, relámpago, volcán, desierto, glaciar, acantilado, pradera, manantial, tormenta,
-    terremoto, amanecer, eclipse, marea alta, playa, cueva, valle, isla desierta, girasol, amapola, margarita, romero, tomillo,
-    encina, castaño, olivo, eucalipto, helecho, musgo, trébol, ortiga, arroyo, laguna, pantano, granizo, niebla, escarcha,
-    luna llena, estrella fugaz, aurora boreal, semilla, raíces, corteza, lavanda, almendro, nenúfar, hojarasca, sendero`,
-  'En casa': `cuchara, tenedor, cuchillo, sartén, nevera, lavadora, lavavajillas, horno, microondas, sofá cama, alfombra, cortina,
-    almohada, sábana, manta, espejo, cepillo, toalla, jabón, bombilla, lámpara, estantería, armario, cajón, escoba, fregona,
-    cubo de basura, plancha, tijeras, enchufe, persiana, felpudo, timbre, llavero, percha, despertador, florero, tostadora,
-    batidora, abrelatas, sacacorchos, colador, delantal, servilleta, mantel, bañera, grifo, butaca, mecedora, colchón`,
-  'Cuerpo y salud': `cabeza, rodilla, hombro, tobillo, muñeca, espalda, corazón, pulmones, cerebro, estómago, hígado, riñón, garganta,
-    pestaña, ceja izquierda, barbilla, mejilla, ombligo, talón, costilla, columna, músculo, huesos, sangre, resfriado, fiebre,
-    estornudo, bostezo, cosquillas, agujetas, vacuna, jarabe, venda, tirita, termómetro, dentista, enfermera, cirujano, receta,
-    alergia, mareo, picadura, cicatriz, moratón, pulgar, meñique, antebrazo, pantorrilla, mandíbula, bronceado`,
-  'Oficios': `carpintero, fontanero, electricista, panadero, carnicero, pescadero, bombero, policía, médico, maestra, abogado, jueza,
-    camarero, cocinera, peluquero, jardinero, agricultora, pastor, marinero, piloto, taxista, conductor, mecánico, albañil,
-    arquitecta, pintor, escultora, músico, bailarina, actor, periodista, fotógrafo, científica, astronauta, veterinaria,
-    farmacéutico, secretario, cartero, sastre, zapatero, relojero, joyera, guardia forestal, socorrista, payaso, traductora,
-    librero, detective, granjero, florista`,
-  'Deportes y juegos': `baloncesto, balonmano, natación, ciclismo, atletismo, gimnasia, esgrima, tiro con arco, remo olímpico, piragüismo,
-    escalada, patinaje, voleibol, waterpolo, maratón, salto de altura, triatlón, boxeo, ajedrez, damas chinas, parchís,
-    dominó, la oca, escondite, rayuela, comba, canicas, peonza, cometa, crucigrama, sopa de letras, rompecabezas, dardos,
-    billar, futbolín, bolos, petanca, brisca, bingo, árbitro, portería, delantero, medalla de oro, empate,
-    prórroga, penalti, vestuario`,
-  'Viajes y transporte': `avión, helicóptero, bicicleta, motocicleta, autobús, tranvía, tren de alta velocidad, barco de vela,
-    submarino, camión, furgoneta, ambulancia, monopatín, globo aerostático, teleférico, funicular, crucero, canoa, tractor,
-    maleta, mochila, pasaporte, billete, mapa del mundo, brújula, aeropuerto, estación, andén, autopista, rotonda, semáforo,
-    peaje, gasolinera, aduana, puerto, faro costero, equipaje, embarque, retraso, escala, hotel, albergue, camping, excursión,
-    aterrizaje, volante, cinturón, matrícula, transbordo`,
-  'Ciudades y países': `Barcelona, Madrid, Sevilla, Valencia, Zaragoza, Granada, Salamanca, Santander, San Sebastián, Toledo, Córdoba,
-    Málaga, Bilbao, Pamplona, Tarragona, Mallorca, Tenerife, Portugal, Francia, Italia, Alemania, Grecia, Turquía, Marruecos,
-    Egipto, Noruega, Suecia, Finlandia, Dinamarca, Polonia, Irlanda, Islandia, México, Argentina, Colombia, Uruguay, Venezuela,
-    Ecuador, Bolivia, Paraguay, Costa Rica, Buenos Aires, Montevideo, Bogotá, La Habana, Canadá, Japón, Australia, Nueva Zelanda, Londres`,
-  'Fiestas y tradiciones': `Navidad, Nochevieja, Reyes Magos, las doce uvas, villancico, belén viviente, zambomba, cabalgata, carnaval, disfraz,
-    Semana Santa, procesión, feria de abril, sevillanas, las Fallas, hogueras, noche de San Juan, romería, verbena, tomatina,
-    gigantes, cabezudos, pasacalles, fuegos artificiales, petardos, piñata, cumpleaños, tarta de velas, boda de plata,
-    bautizo, jota aragonesa, castañuelas, abanico, mantilla, peineta, muñeira, sardana, gaitero, lotería, confeti, serpentina,
-    guirnalda, farolillo, brindis, aguinaldo, charanga, ofrenda, tamborrada, pregonero, traje regional`,
-  'Ropa': `camiseta, pantalón, chaqueta, abrigo, bufanda, guantes, gorro de lana, calcetines, zapatillas, sandalias, botas de agua,
-    cinturón, corbata, pajarita, falda corta, vestido, blusa, camisa, jersey, sudadera, chaleco, pijama, bañador, bikini, bata de casa,
-    chubasquero, gabardina, cazadora, vaqueros, medias, leotardos, sombrero, visera, boina, tacones, alpargatas, zuecos,
-    pendientes, collar, pulsera, anillo, broche, bolsillo, botones, cremallera, manga larga, capucha, uniforme, chándal, tirantes`,
-  'Frases hechas': `estar en las nubes, tomar el pelo, meter la pata, dar en el clavo, ser pan comido, costar un ojo de la cara, tirar la toalla,
-    a otra cosa mariposa, echar una mano, no dar pie con bola, quedarse frito, hablar por los codos, llover a cántaros, estar como una cabra,
-    ponerse las pilas, romper el hielo, pasarse de la raya, perder los papeles, buscarle tres pies al gato, dormir como un tronco,
-    a palabras necias oídos sordos, más vale tarde que nunca, de tal palo tal astilla, ojo por ojo, borrón y cuenta nueva, en un abrir y cerrar de ojos,
-    dar la lata, irse por las ramas, ser uña y carne, hacer la vista gorda, estar sin blanca,
-    a buen hambre no hay pan duro, ver las estrellas, morderse la lengua, coger el toro por los cuernos, sin pies ni cabeza, a pedir de boca,
-    de cabo a rabo, matar el gusanillo, dar calabazas, echar chispas, ir al grano, no pegar ojo, poner verde,
-    salir rana, tener morro, a duras penas, a la chita callando`,
-}).map(([topic, words]) => [topic, words.split(',').map(word => word.trim().replace(/\s+/g, ' '))]));
+  'Animales': `
+    oso pez ave boa res
+    gato lobo león mono pato vaca toro rana foca puma topo
+    zorro erizo abeja oveja cabra araña tigre
+    jirafa jabalí conejo paloma águila halcón medusa ciervo nutria
+    ardilla tortuga caracol hormiga ballena camello caballo gallina ternera gorrión gaviota cigüeña tiburón calamar canguro
+    elefante mariposa pingüino flamenco avestruz cangrejo langosta mosquito libélula leopardo
+    cocodrilo lagartija escorpión mariquita chimpancé`,
+  'Cocina': `
+    sal ajo pan col uva
+    sopa flan olla vino miel atún pavo nata puré
+    migas pisto arroz queso caldo salsa huevo
+    paella fabada turrón tomate pepino
+    churros chorizo bacalao cebolla lenteja
+    gazpacho lentejas empanada morcilla torrijas natillas menestra buñuelos pestiños garbanzo
+    croquetas salmorejo garbanzos pimientos calamares ajoblanco aceitunas espinacas caldereta escabeche mermelada`,
+  'Naturaleza': `
+    sol mar río luz ola
+    luna lago flor rosa isla pino roca nube hoja rayo
+    playa cueva valle olivo musgo
+    bosque volcán romero encina trébol ortiga arroyo laguna niebla raíces
+    montaña cascada glaciar pradera eclipse girasol amapola tomillo castaño helecho pantano granizo semilla corteza lavanda nenúfar sendero
+    arcoíris desierto tormenta amanecer escarcha almendro
+    relámpago manantial terremoto margarita eucalipto hojarasca`,
+  'En casa': `
+    luz gas bol wok
+    sofá cama mesa sala vaso taza olla baño piso
+    horno manta jabón cajón grifo
+    sartén nevera sábana espejo toalla escoba timbre percha mantel bañera butaca
+    cuchara tenedor cortina cepillo lámpara armario fregona plancha tijeras enchufe felpudo llavero florero colador colchón
+    cuchillo lavadora alfombra almohada bombilla persiana batidora delantal mecedora
+    tostadora abrelatas televisor aspirador recibidor cubiertos`,
+  'Cuerpo y salud': `
+    pie ojo tos sed voz uña
+    mano cara boca codo dedo piel ceja nuca pelo
+    riñón talón venda mareo
+    cabeza hombro muñeca hígado huesos sangre fiebre vacuna jarabe tirita receta pulgar
+    rodilla tobillo espalda corazón cerebro pestaña mejilla ombligo columna músculo bostezo alergia moratón meñique
+    pulmones estómago garganta barbilla costilla agujetas dentista cirujano picadura cicatriz
+    resfriado estornudo enfermera antebrazo mandíbula bronceado`,
+  'Deportes y juegos': `
+    gol red set rey oca mus
+    golf judo dado polo meta surf vela remo
+    boxeo comba bolos bingo
+    dominó peonza cometa dardos billar brisca empate
+    esgrima maratón ajedrez parchís rayuela canicas petanca árbitro penalti
+    natación ciclismo gimnasia escalada patinaje voleibol triatlón futbolín portería prórroga
+    balonmano atletismo waterpolo escondite delantero vestuario`,
+  'Viajes y transporte': `
+    bus vía ida mar
+    taxi moto tren nave ruta mapa bici yate
+    avión canoa andén peaje hotel
+    camión maleta aduana puerto escala
+    autobús tranvía crucero tractor mochila billete brújula rotonda retraso camping volante
+    estación semáforo equipaje embarque albergue cinturón
+    bicicleta submarino furgoneta monopatín funicular pasaporte autopista excursión matrícula`,
+  'Ciudades y países': `
+    Fez Vic Goa Pau Ulm
+    Roma Cuba Perú Lugo León Lima Oslo Vigo Jaén
+    Japón París Cádiz Soria China Ávila
+    Madrid Toledo Málaga Bilbao Italia Grecia Egipto Suecia México Bogotá Canadá
+    Sevilla Granada Córdoba Francia Turquía Noruega Polonia Irlanda Uruguay Ecuador Bolivia Londres
+    Valencia Zaragoza Pamplona Mallorca Tenerife Portugal Alemania Islandia Colombia Paraguay
+    Barcelona Salamanca Santander Tarragona Marruecos Finlandia Dinamarca Argentina Venezuela Australia`,
+}).map(([topic, words]) => [topic, words.trim().split(/\s+/)]));

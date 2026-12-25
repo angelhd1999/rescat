@@ -47,32 +47,32 @@ const assert = require('assert');
     await p.tap('#btn-pause');
     await p.tap('#btn-end');
     assert(!(await p.isVisible('#btn-again')));
+    await p.tap('#btn-verse');
+    await p.tap('#btn-pause');
+    await p.tap('#btn-end');
     await p.tap('#btn-level2');
     o.t = await p.locator('#topic-list .btn').allTextContents();
     await p.locator('#topic-list .btn').first().tap();
-    o.w = await p.evaluate('l2.words');
+    o.w = await p.evaluate('l2.words.map(w => w.text)');
     await p.tap('#btn-pause');
     await p.tap('#btn-end');
     await p.tap('#btn-level3');
-    await p.locator('#duel-rivals .btn').first().tap();
+    await p.tap('#btn-duel');
     o.d = [];
-    for (let i = 0; i < 3; i++) {
-      o.d.push(await p.evaluate('[l3.base,JSON.stringify(l3.plan)]'));
-      if (lose) await p.clock.runFor(31000);
+    for (let i = 0; i < 5; i++) {
+      o.d.push(await p.evaluate('l3.clue'));
+      if (lose) await p.clock.runFor(16000);
       else {
-        const w = await p.evaluate('l3.base');
+        const w = await p.evaluate('l3.letters');
         for (const ch of w) await p.locator('#l3-tiles .tile:not(.used)', { hasText: ch }).first().tap();
-        await p.tap('#l3-submit');
       }
       await p.tap('#l3-next');
     }
-    if (!lose) {
-      await p.tap('#btn-level4');
-      await p.tap('#btn-final');
-      o.f = await p.evaluate('l4.rungs.map(r=>[r.clue,...r.answers])');
-      await p.tap('#l4-rescue');
-      await p.clock.runFor(61000);
-    }
+    await p.tap('#btn-level4');
+    await p.tap('#btn-final');
+    o.f = await p.evaluate('l4.rungs.map(r=>[r.clue,...r.answers])');
+    await p.tap('#l4-rescue');
+    await p.clock.runFor(61000);
     return o;
   };
   const [a, c, e] = await Promise.all([
@@ -93,22 +93,18 @@ const assert = require('assert');
   await a.tap('#btn-daily');
   assert.equal((await a.evaluate('__s')).length, 2);
   assert(await a.isVisible('#overlay-start'));
-  // next day streak + lose path
+  // next day streak, missing every clue
   await a.clock.setSystemTime(new Date('2026-12-25T10:00'));
   await a.reload();
   const n = await run(a, false, true);
-  assert(await a.isVisible('#btn-share3'));
-  await a.tap('#overlay-end3 .btn-home');
+  assert(await a.isVisible('#btn-share4'));
+  await a.tap('#overlay-end4 .btn-home');
   assert.equal(await a.textContent('#daily-streak'), '2 dies seguits');
-  // normal game is not daily; clue; wake lock; back; sound
+  // normal game is not daily; wake lock; back; sound
   await a.tap('#btn-start1');
   assert.equal(await a.evaluate('deal.day'), null);
   assert.equal(await a.evaluate('__w'), 1);
-  await a.clock.runFor(100000);
-  assert(!(await a.isVisible('#l1-clue')));
-  await a.clock.runFor(21000);
-  assert.equal((await a.textContent('#l1-clue-word')).slice(0, 2), await a.evaluate('l1.base.slice(0,2)'));
-  await a.clock.runFor(31000);
+  await a.clock.runFor(16000);
   await a.evaluate(() => history.back());
   await a.waitForSelector('#overlay-pause:visible');
   assert.equal(await a.evaluate('__w'), 0);
@@ -126,7 +122,7 @@ const assert = require('assert');
       await a.evaluate(() => [
         document.documentElement.scrollWidth,
         $('btn-submit').getBoundingClientRect().bottom,
-        document.querySelector('.found').clientHeight,
+        $('ladder').clientHeight,
       ]),
     ),
   );

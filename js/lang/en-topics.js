@@ -1,59 +1,83 @@
-/* Hangman topics and words. At least 5 letters in total and at most 12 per word. */
+/* El penjat: topics and their words, one line for each length from 3 to 9 letters. */
 const TOPICS = Object.fromEntries(Object.entries({
-  'Animals': `elephant, giraffe, crocodile, butterfly, squirrel, tortoise, badger, snail, penguin, whale, hedgehog, wild boar, bumblebee,
-    camel, horse, rabbit, chicken, sheep, pigeon, swallow, sparrow, seagull, eagle, falcon, stork, flamingo, ostrich, parrot, shark,
-    squid, lobster, jellyfish, lizard, salamander, spider, scorpion, mosquito, dragonfly, ladybird, otter, tiger, leopard, hippopotamus,
-    rhinoceros, kangaroo, koala, gorilla, chimpanzee, zebra, hyena, polar bear, blackbird`,
-  'Food and drink': `roast beef, Yorkshire pudding, fish and chips, shepherd's pie, apple crumble, pancakes, scrambled eggs, baked beans,
-    cheesecake, chocolate, gingerbread, sandwich, spaghetti, meatballs, hamburger, pickle, mustard, vinegar, cinnamon, peanut butter,
-    marmalade, strawberry, raspberry, pineapple, watermelon, avocado, aubergine, cucumber, cauliflower, broccoli, mushroom, potato,
-    lettuce, spinach, lentils, porridge, muesli, yoghurt, butter, cheddar, sausage roll, trifle, custard, scones, hot chocolate,
-    lemonade, orange juice, cup of tea, espresso, smoothie`,
-  'Nature': `mountain, waterfall, forest, rainbow, lightning, volcano, desert, glacier, cliff, meadow, spring, thunderstorm, earthquake,
-    sunrise, eclipse, high tide, beach, cavern, valley, desert island, sunflower, poppy, daisy, rosemary, thyme, chestnut, willow,
-    eucalyptus, maple, clover, nettle, stream, lagoon, marsh, hailstones, drizzle, frost, full moon, shooting star, northern lights,
-    acorn, roots, lavender, blossom, water lily, footpath, coral reef, snowflake, bluebell, hurricane`,
-  'Around the house': `spoon, teapot, knife and fork, frying pan, fridge, washing machine, dishwasher, microwave, sofa bed, carpet, curtains,
-    pillow, blanket, mirror, toothbrush, towel, light bulb, bookshelf, wardrobe, drawer, broom, bucket, rubbish bin, scissors,
-    doormat, doorbell, key ring, coat hanger, alarm clock, vase of flowers, toaster, blender, tin opener, corkscrew, sieve, apron,
-    napkin, tablecloth, bathtub, armchair, rocking chair, mattress, ladder, candle, chimney, kettle, cushion, duvet, saucepan, bannister`,
-  'Body and health': `shoulder, ankle, wrist, elbow, heart, lungs, brain, stomach, liver, kidney, throat, eyelash, eyebrow, cheek,
-    belly button, spine, muscle, skeleton, blood, fever, sneeze, tickle, hiccups, vaccine, bandage, plaster, thermometer, dentist,
-    nurse, surgeon, prescription, allergy, dizziness, scars, bruise, thumb, little finger, forearm, jawbone, suntan, headache,
-    toothache, sore throat, sprain, wheelchair, crutches, stethoscope, pharmacy, nostril, knuckle`,
-  'Jobs': `carpenter, plumber, electrician, baker, butcher, fishmonger, firefighter, police officer, doctor, teacher, lawyer, judge,
-    waiter, hairdresser, gardener, farmer, shepherd, sailor, pilot, taxi driver, mechanic, builder, architect, painter, sculptor,
-    musician, dancer, actor, journalist, photographer, scientist, astronaut, chemist, librarian, postman, tailor, cobbler,
-    watchmaker, jeweller, lifeguard, clown, translator, detective, florist, accountant, plasterer, receptionist, undertaker, magician`,
-  'Sports and games': `basketball, handball, swimming, cycling, athletics, gymnastics, fencing, archery, rowing, canoeing, rock climbing,
-    ice skating, volleyball, water polo, marathon, high jump, triathlon, boxing, wrestling, chess, draughts, dominoes, hide and seek,
-    hopscotch, skipping rope, marbles, spinning top, crossword, word search, jigsaw, darts, snooker, table tennis, bowling, bingo,
-    cricket, rugby, badminton, referee, goalkeeper, gold medal, extra time, penalty, noughts and crosses, tug of war, musical chairs,
-    treasure hunt, playing cards, golf club, show jumping`,
-  'Travel': `aeroplane, helicopter, bicycle, motorbike, double decker, tramway, underground, steam train, sailing boat, submarine, lorry,
-    ambulance, skateboard, hot air balloon, cable car, cruise ship, canoe, tractor, suitcase, backpack, passport, ticket, world map,
-    compass, airport, platform, motorway, roundabout, traffic light, petrol station, customs, harbour, lighthouse, luggage,
-    boarding pass, delay, hotel, youth hostel, campsite, excursion, landing, steering wheel, seat belt, number plate, runway, ferry,
-    postcard, tunnel, zebra crossing`,
-  'Cities and countries': `London, Edinburgh, Cardiff, Belfast, Manchester, Liverpool, Birmingham, Newcastle, Oxford, Cambridge, Brighton,
-    Bristol, Dublin, Paris, Berlin, Barcelona, Lisbon, Venice, Athens, Istanbul, Amsterdam, Stockholm, Copenhagen, Vienna, Prague,
-    New York, Chicago, San Francisco, Los Angeles, Toronto, Sydney, Melbourne, New Zealand, Australia, Canada, Scotland, Ireland,
-    Portugal, Germany, Greece, Turkey, Morocco, Egypt, Norway, Sweden, Finland, Denmark, Poland, Iceland, Argentina`,
-  'Celebrations': `Christmas, New Year's Eve, Halloween, Easter egg, Valentine's Day, pancake day, bonfire night, fireworks, birthday cake,
-    candles, wedding, honeymoon, bridesmaid, confetti, balloons, fancy dress, carnival, street party, parade, brass band, maypole,
-    pumpkin, trick or treat, witch's hat, snowman, reindeer, mistletoe, stocking, tinsel, Father Christmas, sleigh, mince pies,
-    christening, anniversary, champagne, best man, speech, invitation, wrapping paper, surprise party, paper hats, crackers,
-    carol singers, nativity play, lantern, piñata, harvest, garland, fairground, candyfloss`,
-  'Clothes': `T-shirt, trousers, jacket, overcoat, scarf, gloves, woolly hat, socks, slippers, sandals, wellingtons, necktie, bow tie,
-    skirt, dress, blouse, shirt, jumper, hoodie, waistcoat, pyjamas, swimsuit, bikini, dressing gown, raincoat, jeans, tights,
-    top hat, baseball cap, beret, high heels, trainers, earrings, necklace, bracelet, brooch, pocket, buttons, zip fastener,
-    long sleeves, uniform, tracksuit, braces, cardigan, dungarees, shoelaces, umbrella, sunglasses, handbag, mittens`,
-  'Sayings': `piece of cake, break the ice, under the weather, once in a blue moon, spill the beans, hit the nail on the head,
-    let the cat out of the bag, bite the bullet, cost an arm and a leg, pull someone's leg, raining cats and dogs, on cloud nine,
-    better late than never, actions speak louder than words, call it a day, hit the sack, kill two birds with one stone,
-    the last straw, time flies, back to square one, barking up the wrong tree, beat around the bush, cry over spilt milk,
-    cut corners, easier said than done, get cold feet, go the extra mile, in hot water, in the same boat, it takes two to tango,
-    jump on the bandwagon, keep an eye on, long story short, miss the boat, no pain no gain, on the ball, out of the blue,
-    over the moon, practice makes perfect, rule of thumb, see eye to eye, sit on the fence, so far so good, speak of the devil,
-    steal the show, the early bird, through thick and thin, up in the air, wild goose chase, your guess is as good as mine`,
-}).map(([topic, words]) => [topic, words.split(',').map(word => word.trim().replace(/\s+/g, ' '))]));
+  'Animals': `
+    cat dog cow pig bat fox hen ant owl
+    bear wolf lion duck frog goat seal deer
+    snail whale camel horse sheep eagle stork shark squid otter tiger koala zebra hyena
+    badger rabbit pigeon falcon parrot lizard spider
+    giraffe penguin chicken swallow sparrow seagull ostrich lobster leopard gorilla
+    elephant squirrel tortoise hedgehog flamingo scorpion mosquito ladybird kangaroo
+    crocodile butterfly bumblebee jellyfish dragonfly blackbird`,
+  'Food and drink': `
+    pie egg ham tea jam nut
+    soup cake rice milk beef plum
+    bread pizza cream apple honey toast salad
+    pickle potato muesli butter trifle scones
+    mustard vinegar avocado lettuce spinach lentils yoghurt cheddar custard
+    pancakes sandwich cinnamon cucumber broccoli mushroom porridge lemonade espresso smoothie
+    chocolate spaghetti meatballs hamburger marmalade raspberry pineapple aubergine`,
+  'Nature': `
+    sea sky sun bay ice mud
+    rain wind tree lake moon leaf wave
+    cliff beach poppy daisy thyme maple marsh frost acorn roots
+    forest desert meadow spring cavern valley willow clover nettle stream lagoon
+    rainbow volcano glacier sunrise eclipse drizzle blossom
+    mountain rosemary chestnut lavender footpath bluebell
+    waterfall lightning sunflower snowflake hurricane`,
+  'Around the house': `
+    bed rug mug pan cup key
+    lamp sofa door bath oven sink
+    spoon towel broom sieve apron duvet
+    teapot fridge carpet pillow mirror drawer bucket napkin ladder candle kettle
+    blanket doormat toaster blender bathtub chimney cushion
+    curtains wardrobe scissors doorbell armchair mattress saucepan
+    microwave bookshelf corkscrew bannister`,
+  'Body and health': `
+    eye ear arm leg toe hip
+    hand foot nose neck knee chin back
+    ankle wrist elbow heart lungs brain liver cheek spine blood fever nurse scars thumb
+    kidney throat muscle sneeze tickle bruise suntan sprain
+    stomach eyelash eyebrow hiccups vaccine bandage plaster dentist surgeon allergy forearm jawbone nostril knuckle
+    shoulder skeleton headache crutches pharmacy
+    dizziness toothache`,
+  'Jobs': `
+    vet spy nun cop ref
+    chef cook maid poet monk king
+    baker judge pilot actor clown
+    doctor lawyer waiter farmer sailor dancer tailor
+    plumber butcher teacher builder painter chemist postman cobbler florist
+    gardener shepherd mechanic sculptor musician jeweller magician
+    carpenter architect scientist astronaut librarian lifeguard detective plasterer`,
+  'Sports and games': `
+    net bat gym ski tag box
+    golf judo goal polo dive ball
+    chess darts bingo rugby
+    rowing boxing jigsaw
+    cycling fencing archery marbles snooker bowling cricket referee penalty
+    handball swimming canoeing marathon draughts dominoes
+    athletics triathlon wrestling hopscotch crossword badminton`,
+  'Travel': `
+    bus car van cab map jet
+    taxi ship road boat ride trip
+    lorry canoe delay hotel ferry
+    ticket runway tunnel
+    bicycle tramway tractor compass airport customs harbour luggage landing
+    suitcase backpack passport platform motorway campsite postcard
+    aeroplane motorbike submarine ambulance excursion`,
+  'Cities and countries': `
+    Rio Goa Fez Ulm
+    Rome Cuba Peru Iran Oslo Lima York Bath
+    Paris Egypt China Spain Italy Japan
+    London Oxford Dublin Berlin Lisbon Venice Athens Vienna Prague Sydney Canada Greece Turkey Norway Sweden Poland
+    Cardiff Belfast Bristol Chicago Toronto Ireland Germany Morocco Finland Denmark Iceland
+    Brighton Istanbul Scotland Portugal
+    Edinburgh Liverpool Newcastle Cambridge Barcelona Amsterdam Stockholm Melbourne Australia Argentina`,
+  'Clothes': `
+    hat cap tie bra bow
+    coat shoe sock belt vest robe
+    scarf socks skirt dress shirt jeans beret
+    jacket gloves blouse jumper hoodie bikini tights brooch pocket braces
+    sandals necktie pyjamas buttons uniform handbag mittens
+    trousers overcoat slippers swimsuit raincoat trainers earrings necklace bracelet cardigan umbrella
+    waistcoat tracksuit dungarees shoelaces`,
+}).map(([topic, words]) => [topic, words.trim().split(/\s+/)]));

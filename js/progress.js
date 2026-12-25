@@ -1,10 +1,10 @@
 /*
  * Keeps an unfinished game in storage, because phones close background pages without warning.
  * The daily challenge has its own slot, so playing something else never discards it.
- * Saved as { where, remaining, deal, l1..l4 }; where is { play: level id } or { next: level id }.
+ * Saved as { where, remaining, deal, l1, lv, l2, l3, l4 }; where is { play: level id } or { next: level id }.
  */
 const progress = {
-  VERSION: 1,
+  VERSION: 3, // raise it when saved games of the previous version could not be continued
 
   /* Call when a level begins ({ play }), ends with another to come ({ next }), or the game is over (null). */
   mark(where) {
@@ -16,7 +16,7 @@ const progress = {
   slot: () => (deal.day === null ? 'game' : 'dailyGame'),
 
   save() {
-    const state = { v: this.VERSION, where: this.where, remaining: session.remaining, deal: { day: deal.day, counts: deal.counts }, l1, l2, l3, l4 };
+    const state = { v: this.VERSION, where: this.where, remaining: session.remaining, deal: { day: deal.day, counts: deal.counts }, l1, lv, l2, l3, l4 };
     store.set(this.slot(), JSON.stringify(state, (_, value) => {
       if (value instanceof Set) return { $set: [...value] };
       if (value instanceof Map) return { $map: [...value] };
@@ -46,11 +46,12 @@ const progress = {
     if (!state) return;
     Object.assign(deal, state.deal);
     Object.assign(l1, state.l1);
+    Object.assign(lv, state.lv);
     Object.assign(l2, state.l2);
     Object.assign(l3, state.l3);
     Object.assign(l4, state.l4);
     this.where = state.where;
     if (state.where.next) goToNext(state.where.next);
-    else session.reopen({ level1, level2, level3, level4 }[state.where.play], state.remaining);
+    else session.reopen({ level1, verse: verseLevel, level2, level3, level4 }[state.where.play], state.remaining);
   },
 };

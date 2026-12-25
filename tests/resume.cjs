@@ -28,66 +28,75 @@ const assert = require('assert');
 
   assert(!await page.isVisible('#btn-continue'));
 
-  // Level 1: found words, score, letters being typed and time
+  // Level 1: written words, letters being typed and time
   await page.tap('#btn-start');
   const [three, four] = await page.evaluate(() => [3, 4].map(n =>
     [...DICTIONARY.keys()].find(k => k.length === n && canForm(k, l1.base))));
   for (const word of [three, four]) { await type('#tiles', word); await page.tap('#btn-submit'); }
   await type('#tiles', three.slice(0, 2));
   const timeLeft = await page.evaluate('session.remaining');
-  await same(`[l1.base, l1.order, l1.selected, [...l1.found], [...l1.rungs], l1.score, $('score').textContent,
-    $('found-list').textContent, $('current').textContent]`);
+  await same(`[l1.base, l1.order, l1.selected, l1.words, $('ladder').textContent, $('current').textContent]`);
   assert(await page.isVisible('#overlay-pause'));
   assert(Math.abs(await page.evaluate('session.remaining') - timeLeft) < 3000);
   await page.tap('#btn-resume');
   await overlayGone();
   assert(await page.evaluate('session.running'));
 
-  // Between levels: straight to the next one, with a minimum purse
+  // Between levels: straight to the next one
   await page.tap('#btn-pause');
   await page.tap('#btn-end');
   await interrupt();
-  assert.equal(await page.evaluate('l2.purse'), 20);
-  assert(/regalat 17/.test(await page.textContent('#topic-purse')));
-  await page.locator('#topic-list .btn').first().tap();
 
-  // Level 2: bought letters, and an answer on display with the clock stopped
-  await page.tap('[data-key="A"]');
-  await same(`[l2.words, l2.purse, [...l2.bought], $('l2-board').textContent, $('l2-keys').querySelectorAll('.hit,.miss').length]`);
+  // La lletra inacabada: the same verse and syllables, and the points so far
+  await page.tap('#lv-tiles .tile');
+  await same(`[lv.verse, lv.syllables, lv.fades, lv.selected, lv.purse, $('lv-verse').textContent, $('lv-current').textContent]`);
   await page.tap('#btn-resume');
-  await page.tap('#l2-pass');
-  await same(`[l2.revealed, l2.results, $('l2-board').textContent, session.running]`);
+  assert.equal(await page.evaluate('lv.purse'), 40);
+  await page.tap('#btn-pause');
+  await page.tap('#btn-end');
+
+  // El penjat: the topics on offer, bought letters, the wait before solving and half-typed words
+  await interrupt();
+  assert.equal(await page.evaluate('l2.points'), 60);
+  await page.evaluate(() => level2.chooseTopic(45));
+  assert(/regalat 15/.test(await page.textContent('#topic-purse')));
+  await page.locator('#topic-list .btn').first().tap();
+  await page.tap('[data-key="S"]');
+  await same(`[l2.words, l2.points, [...l2.bought], $('l2-board').textContent, $('l2-keys').querySelectorAll('.hit,.miss').length]`);
+  await page.tap('#btn-resume');
+  await page.evaluate(() => { session.remaining = 1; });
+  await page.waitForSelector('#l2-keys', { state: 'hidden' });
+  await same(`[l2.phase, l2.words, session.running]`);
   await page.tap('#btn-resume');
   assert.equal(await page.evaluate('session.running'), false);
-  await page.tap('#btn-pause'); // pausing must also work while an answer is showing
+  await page.tap('#btn-pause'); // pausing must also work while the clock waits
   assert(await page.isVisible('#overlay-pause'));
   await page.tap('#btn-resume');
-  assert.equal(await page.evaluate('session.running'), false);
-  await page.tap('#l2-next');
-  assert(await page.evaluate('session.running && l2.index === 1'));
+  await page.tap('#l2-solve');
+  await page.evaluate(() => hiddenKeys(l2.words[0]).forEach(typeKey));
+  await page.tap('#l2-pass');
+  await same(`[l2.phase, l2.words, l2.index, l2.purse, $('score').textContent]`);
+  await page.tap('#btn-resume');
   await page.tap('#btn-pause');
   await page.tap('#btn-end');
   await page.tap('#btn-level3');
 
-  // Level 3
-  await page.locator('#duel-rivals .btn').first().tap();
-  await type('#l3-tiles', await page.evaluate('l3.base'));
-  await page.tap('#l3-submit');
-  await same(`[l3.base, l3.rounds, l3.purse, $('l3-round').textContent, $('l3-next').textContent, $('l3-duel').textContent]`);
+  // El duel: an answer on display with the clock stopped
+  await page.tap('#btn-duel');
+  await type('#l3-tiles', await page.evaluate('l3.letters'));
+  await same(`[l3.clue, l3.results, l3.purse, $('l3-round').textContent, $('l3-next').textContent, $('l3-answer').textContent]`);
   await page.tap('#btn-resume');
-  for (let i = 0; i < 2; i++) {
-    await page.tap('#l3-next');
-    await type('#l3-tiles', await page.evaluate('l3.base'));
-    await page.tap('#l3-submit');
-  }
+  assert.equal(await page.evaluate('session.running'), false);
   await page.tap('#l3-next');
+  await page.tap('#btn-pause');
+  await page.tap('#btn-end');
   assert(/^https:\/\/ca\.wiktionary\.org\/wiki\/./.test(await page.getAttribute('#end3-rounds a', 'href')));
   await interrupt();
   await page.tap('#btn-final');
 
-  // Level 4: the spent wildcard stays spent
+  // The final: anagrams left for later
   await page.tap('#l4-rescue');
-  await same(`[l4.index, l4.purse, l4.rungs.map(r => [r.clue, r.solution]), $('l4-clue').textContent, $('l4-rescue').disabled]`);
+  await same(`[l4.index, l4.purse, l4.rungs.map(r => [r.clue, r.solution]), $('l4-clue').textContent]`);
   await page.tap('#btn-resume');
 
   // No level overflows small screens

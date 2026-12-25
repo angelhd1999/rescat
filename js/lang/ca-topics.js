@@ -1,103 +1,91 @@
-/*
- * Temes i paraules d'El penjat, amb l'ortografia correcta.
- * Mínim 5 lletres en total i màxim 12 per paraula (perquè càpiga en una línia).
- */
+/* El penjat: topics and their words, one line for each length from 3 to 9 letters. */
 const TOPICS = Object.fromEntries(Object.entries({
-  'Animals': `elefant, girafa, cocodril, papallona, esquirol, tortuga, guineu, cargol, ratpenat, pingüí, formiga,
-    balena, eriçó, senglar, abella, camell, mussol, granota, cavall, conill, gallina, ovella, cabra, vedella,
-    colom, oreneta, pardal, gavina, àguila, falcó, cigonya, flamenc, estruç, lloro, tauró, calamar, cranc,
-    llagosta, medusa, sargantana, dragó, salamandra, gripau, aranya, escorpí, mosquit, libèl·lula, marieta,
-    escarabat, llagost, cérvol, cabirol, isard, llúdriga, teixó, tigre, lleopard, hipopòtam, rinoceront,
-    cangur, coala, goril·la, ximpanzé, zebra, hiena`,
-  'Cuina catalana': `pa amb tomàquet, escudella, botifarra, crema catalana, calçots, escalivada, panellets, allioli, canelons,
-    romesco, coca de recapte, mel i mató, trinxat, suquet, fricandó, esqueixada, samfaina, llonganissa,
-    bull blanc, sobrassada, ensaïmada, carquinyolis, neules, torrons, bunyols, xuixo, coca de Sant Joan,
-    tortell de Reis, mona de Pasqua, sopa de farigola, sípia amb pèsols, cargols a la llauna, arròs negre,
-    paella, empedrat, faves ofegades, bolets, rovellons, espinacs, mongetes, cigrons, pollastre rostit,
-    carn d'olla, peus de porc, recuit, ratafia, borregos, orelletes, pa de pagès, formatge, postre de músic,
-    rossejat, truita de patates, pebrots farcits`,
-  'Fruites i verdures': `albergínia, carbassó, préssec, maduixa, síndria, pastanaga, carxofa, espinacs, llimona, magrana, cirera,
-    albercoc, enciam, plàtan, pebrot, mandarina, taronja, pinya, prunes, figues, nespra, codony, caqui, mango,
-    alvocat, móres, gerds, nabius, groselles, aranja, papaia, kiwis, tomàquet, ceba tendra, porros, bròquil,
-    coliflor, bleda, escarola, cogombre, carbassa, moniato, patata, remolatxa, espàrrecs, mongeta tendra,
-    pèsols, faves, api-rave, julivert, col llombarda, endívia, créixens, xirivia, fonoll, pomes, peres,
-    meló verd`,
-  'Oficis': `fuster, forner, infermera, bombera, advocat, cuiner, mestra, perruquer, pagès, lampista, paleta,
-    periodista, arquitecta, jardiner, cambrer, farmacèutica, dentista, electricista, metgessa, cirurgiana,
-    veterinari, psicòloga, enginyera, informàtic, professora, bibliotecari, traductora, escriptor, actriu,
-    cantant, ballarina, pintor, escultora, fotògraf, dissenyadora, músic, policia, soldat, jutgessa, notari,
-    secretària, cartera, taxista, camionera, mecànic, ferrer, sabater, sastre, modista, rellotger, joier,
-    carnisser, peixatera, florista, llibretera, pescador, pastor, miner, astronauta, científica, bidell,
-    caixera, guionista, locutora, àrbitre, socorrista, pilot, marinera`,
-  'Esports': `bàsquet, futbol, natació, escalada, ciclisme, gimnàstica, atletisme, handbol, hoquei, tennis, esgrima,
-    rugbi, patinatge, waterpolo, voleibol, piragüisme, karate, lluita, halterofília, marató, triatló,
-    salt de llargada, salt amb perxa, llançament de pes, relleus, senderisme, alpinisme, esquí de fons,
-    esquí alpí, surf de neu, trineu, vela lleugera, submarinisme, equitació, tir amb arc, beisbol, petanca,
-    bitlles, pàdel, esquaix, tennis de taula, bàdminton, pilota basca, motociclisme, parapent, escacs, billar,
-    dards, cursa de muntanya, espeleologia, barranquisme, lluita lliure, ping-pong`,
-  'Pobles i ciutats': `Barcelona, Girona, Tarragona, Lleida, Figueres, Manresa, Sabadell, Terrassa, Sitges, Cadaqués, Igualada,
-    Tortosa, Berga, Puigcerdà, Mataró, Banyoles, Ripoll, Besalú, Granollers, Badalona, Cornellà, Martorell,
-    Vilafranca, Vilanova, Calafell, Cambrils, Montblanc, Valls, Amposta, Balaguer, Tàrrega, Cervera, Solsona,
-    Cardona, Tremp, Vielha, Camprodon, Palafrugell, Palamós, Roses, Lloret de Mar, Blanes, Calella,
-    Arenys de Mar, Cerdanyola, Mollerussa, Falset, Gandesa, la Bisbal, Tossa de Mar, Perpinyà, València,
-    Palma, Alacant, Castelló, Ciutadella, Eivissa, l'Alguer, Morella, Xàtiva, Gandia, Dénia, Ulldecona,
-    Sant Cugat, Molins de Rei, la Seu d'Urgell`,
-  'A casa': `nevera, coixí, cadira, armari, llençol, rentadora, escombra, mirall, finestra, cortina, paella, forquilla,
-    ganivet, catifa, prestatge, tovallola, aixeta, matalàs, cullera, plats, gerra, cassola, tisores,
-    rentaplats, microones, torradora, cafetera, batedora, planxa, aspirador, galleda, fregall, dutxa, banyera,
-    lavabo, raspall de dents, butaca, tauleta de nit, calaix, flassada, làmpada, bombeta, endoll, interruptor,
-    televisor, rellotge, telèfon, clauer, porta, timbre, escala, balcó, terrassa, persiana, radiador,
-    xemeneia, llar de foc, gerro, quadre, penjador, paraigüer, estovalles, tovalló, paperera, ordinador`,
-  'El cos': `genoll, orella, espatlla, turmell, esquena, canell, colze, estómac, pulmó, cervell, melic, parpella,
-    ungla, llengua, clatell, aixella, cintura, cabell, front, cella, pestanya, galta, llavi, barbeta,
-    mandíbula, geniva, queixal, clavícula, costella, melsa, fetge, ronyó, bufeta, budell, pàncrees, maluc,
-    natja, cuixa, panxell, planta del peu, dit gros, dit petit, dit índex, palmell, artell, avantbraç, múscul,
-    tendó, artèria, venes, crani, columna, vèrtebra, omòplat, fèmur, tíbia, ròtula, bigoti, barba, retina,
-    pupil·la, timpà, laringe, esòfag`,
-  'Festes i tradicions': `castellers, sardana, correfoc, caga tió, Sant Jordi, gegants, capgrossos, Patum, diables, revetlla,
-    Sant Joan, castanyada, cavalcada, Festa Major, havaneres, pessebre, Carnestoltes, pastorets,
-    Reis d'Orient, nit de Nadal, Sant Esteve, Cap d'Any, dijous gras, la Mercè, la Diada, Santa Llúcia,
-    Tots Sants, Corpus, Setmana Santa, caramelles, processó, Tres Tombs, Sant Antoni, envelat, foguera,
-    petards, focs artificials, trabucaires, ball de bastons, grallers, castell de focs, pregó, falles,
-    enramades, catifes de flors, ou com balla, aplec, romeria, pilar de quatre, enxaneta, faixa, barretina,
-    caganer, amic invisible, disfresses, xocolatada, rosa i llibre`,
-  'Natura': `muntanya, cascada, tempesta, arc de Sant Martí, volcà, llampec, boira, platja, riera, alzina, congost,
-    eclipsi, marinada, tramuntana, glacera, estrella, estany, serralada, penya-segat, avenc, desert, illot,
-    península, badia, delta, aiguamoll, roure, pi pinyer, castanyer, olivera, xiprer, pollancre, plàtan,
-    romaní, farigola, ginesta, falguera, molsa, heura, rosella, margarida, gira-sol, lliri, orquídia, pluja,
-    calamarsa, gebre, rosada, huracà, terratrèmol, onada, marea, corrent, sorra, roca volcànica, cometa,
-    lluna plena, posta de sol, planeta, galàxia, fageda, pineda, prat alpí`,
-  'Música': `guitarra, violí, tambor, orquestra, acordió, flauta, bateria, cançó, concert, clarinet, trompeta, melodia,
-    partitura, gralla, tenora, flabiol, castanyoles, piano de cua, violoncel, contrabaix, viola, fagot,
-    saxofon, trombó, trompa, timbales, platerets, triangle, pandereta, xilòfon, maraques, orgue, clavicèmbal,
-    mandolina, ukulele, llaüt, sac de gemecs, harmònica, micròfon, altaveu, auriculars, tocadiscos,
-    disc de vinil, ritme, harmonia, compàs, pentagrama, clau de sol, corxera, negra, blanca, semitò, acord,
-    tornada, estrofa, cor infantil, soprano, tenor, baríton, director, òpera, sarsuela, simfonia, sonata,
-    rumba catalana`,
-  'Transports': `bicicleta, avioneta, tramvia, furgoneta, helicòpter, autobús, vaixell, patinet, camió, motocicleta,
-    ambulància, tractor, ferrocarril, submarí, funicular, telefèric, cotxe elèctric, metro, tren de rodalies,
-    autocar, caravana, excavadora, camió cisterna, carruatge, carro, trineu, tricicle, monopatí, ciclomotor,
-    planador, globus, dirigible, nau espacial, parapent, barca de rems, veler, creuer, llanxa, canoa, caiac,
-    góndola, piragua, petrolier, portaavions, pesquer, telecadira, ascensor, locomotora, tren de vapor,
-    cremallera, diligència, tàndem, limusina, descapotable, camió grua`,
-  'Roba i complements': `camisa, samarreta, pantalons, faldilla, vestit, jersei, abric, jaqueta, americana, armilla, corbata,
-    corbatí, bufanda, guants, barret, gorra, boina, mitjons, mitges, sabates, sabatilles, botes, sandàlies,
-    espardenyes, xancletes, sabates de taló, calçotets, calces, sostenidor, pijama, barnús, banyador, biquini,
-    davantal, impermeable, paraigua, cinturó, tirants, bossa de mà, motxilla, cartera, ulleres de sol,
-    rellotge, anell, arracades, collaret, polsera, agulla, fermall, caputxa, butxaca, cremallera, coll alt,
-    màniga, xandall, texans, gavardina, anorac, mocador, diadema`,
-  "A l'escola": `pissarra, llibreta, llapis, bolígraf, goma d'esborrar, maquineta, regle, compàs, estoig, motxilla,
-    retolador, pupitre, professor, alumna, directora, conserge, menjador, biblioteca, gimnàs, laboratori,
-    classe, deures, examen, nota final, dictat, redacció, ortografia, gramàtica, matemàtiques, geografia,
-    història, filosofia, física, química, biologia, anglès, música, plàstica, educació física, tecnologia,
-    problema, resta, divisió, fracció, equació, triangle, diccionari, enciclopèdia, mapa del món, calculadora,
-    excursió, colònies, vacances, horari, matrícula, universitat, beca d'estudis, esbarjo, trimestre`,
-  'Expressions catalanes': `bon profit, bon dia, bona nit, a reveure, fins aviat, si us plau, moltes gràcies, de res, déu n'hi do,
-    somiar truites, fer el préssec, fer campana, fer figa, fer-ne cinc cèntims, tocar el dos,
-    tocar ferro, tenir pa a l'ull, estar com un llum, ser un bleda, anar de bòlit, anar a pams, a la babalà,
-    a corre-cuita, de mica en mica, de bat a bat, de cap i de nou, mal de cap, bufar i fer ampolles,
-    bufar en caldo gelat, pagar els plats, perdre els papers, posar-se les piles, tallar el bacallà,
-    trencar el gel, veure-hi clar, dormir com un soc, ni cap ni peus, sense solta ni volta, com qui no vol,
-    qui dia passa, tant se val, visca el Barça, quina barra, a bots i barrals, fer el cor fort, a tot drap,
-    fer un cafè, ja n'hi ha prou, donar carbassa, a les fosques`,
-}).map(([topic, words]) => [topic, words.split(',').map(word => word.trim())]));
+  'Animals': `
+    gos gat ase bou cuc duc ant
+    lleó llop porc mona ànec gall mico foca puça corb
+    eriçó cabra colom falcó lloro tauró cranc dragó isard teixó tigre coala zebra hiena
+    girafa guineu cargol pingüí balena abella camell mussol cavall conill ovella pardal gavina àguila estruç medusa gripau aranya cérvol cangur
+    elefant tortuga formiga senglar granota gallina vedella oreneta cigonya flamenc calamar escorpí mosquit marieta llagost cabirol goril·la
+    cocodril esquirol ratpenat llagosta llúdriga lleopard ximpanzé
+    papallona libèl·lula escarabat hipopòtam`,
+  'Cuina catalana': `
+    all sal oli nap col rap mel xai
+    flam fuet brou coca mató most peix
+    xuixo arròs sípia faves llard neula
+    suquet neules paella bolets recuit
+    calçots allioli romesco trinxat torrons bunyols cigrons ratafia
+    canelons fricandó samfaina empedrat espinacs mongetes borregos formatge rossejat
+    escudella botifarra panellets ensaïmada rovellons orelletes`,
+  'Fruites i verdures': `
+    nap col all nou api
+    meló pera poma figa raïm mora coco lima
+    pinya caqui mango móres gerds kiwis bleda faves pomes peres
+    cirera enciam plàtan pebrot prunes figues nespra codony nabius aranja papaia porros patata pèsols fonoll
+    préssec maduixa síndria carxofa llimona magrana taronja alvocat bròquil moniato endívia xirivia
+    carbassó espinacs albercoc tomàquet coliflor escarola cogombre carbassa julivert créixens
+    pastanaga mandarina groselles remolatxa espàrrecs`,
+  'Esports': `
+    gol rem set joc arc
+    surf judo golf polo salt vela
+    rugbi pàdel dards cursa pista xarxa equip
+    futbol hoquei tennis karate lluita marató trineu escacs billar
+    bàsquet natació handbol esgrima triatló relleus beisbol petanca bitlles esquaix
+    escalada ciclisme voleibol parapent
+    atletisme patinatge waterpolo alpinisme equitació bàdminton`,
+  'Pobles i ciutats': `
+    Vic Alp Das Ger Pau
+    Reus Olot Salt Rubí Roda Pals Tona
+    Berga Valls Tremp Roses Palma Dénia
+    Girona Lleida Sitges Mataró Ripoll Besalú Vielha Blanes Falset Xàtiva Gandia
+    Manresa Tortosa Amposta Tàrrega Cervera Solsona Cardona Palamós Calella Gandesa Alacant Eivissa Morella
+    Figueres Sabadell Terrassa Cadaqués Igualada Banyoles Badalona Cornellà Vilanova Calafell Cambrils Balaguer Perpinyà València Castelló
+    Barcelona Tarragona Puigcerdà Martorell Montblanc Camprodon Ulldecona`,
+  'A casa': `
+    got pot pis bol gas
+    llit sofà llum clau sala olla plat pica
+    coixí plats gerra dutxa porta balcó gerro
+    nevera cadira armari mirall paella catifa aixeta planxa lavabo butaca calaix endoll clauer timbre escala quadre
+    llençol cortina ganivet matalàs cullera cassola tisores galleda fregall banyera làmpada bombeta telèfon tovalló
+    escombra finestra cafetera batedora flassada rellotge terrassa persiana radiador xemeneia penjador paperera
+    rentadora forquilla prestatge tovallola microones torradora aspirador televisor paraigüer ordinador`,
+  'El cos': `
+    cap nas ull peu cor dit pit
+    coll boca dent braç sang pell cama
+    colze pulmó melic ungla front cella galta llavi melsa fetge ronyó maluc natja cuixa tendó venes crani fèmur tíbia barba timpà
+    genoll orella canell cabell geniva bufeta budell artell múscul ròtula bigoti retina esòfag
+    turmell esquena estómac cervell llengua clatell aixella cintura barbeta queixal panxell palmell artèria columna omòplat pupil·la laringe
+    espatlla parpella pestanya costella pàncrees vèrtebra
+    mandíbula clavícula avantbraç`,
+  'Natura': `
+    sol mar riu neu roc cel foc
+    vent llac flor bosc roca font illa cova duna
+    volcà boira riera avenc illot badia delta roure molsa heura lliri pluja gebre onada marea sorra
+    platja alzina estany desert xiprer plàtan romaní rosada huracà cometa fageda pineda
+    cascada llampec congost eclipsi glacera olivera ginesta rosella corrent planeta galàxia
+    muntanya tempesta marinada estrella farigola falguera orquídia
+    serralada península aiguamoll castanyer pollancre margarida calamarsa`,
+  'Música': `
+    veu rap pop cor arc duo
+    jazz rock nota lira gong arpa solo vals tuba
+    violí cançó viola fagot orgue llaüt ritme negra acord tenor òpera
+    tambor flauta gralla tenora trombó trompa compàs blanca semitò sonata
+    acordió bateria concert melodia flabiol saxofon xilòfon ukulele altaveu corxera tornada estrofa soprano baríton
+    guitarra clarinet trompeta timbales triangle maraques micròfon harmonia director sarsuela simfonia
+    orquestra partitura violoncel platerets pandereta mandolina harmònica`,
+  'Transports': `
+    bus nau via vol rai iot
+    tren taxi moto bici port
+    camió metro carro veler canoa caiac
+    trineu globus creuer llanxa tàndem
+    tramvia autobús vaixell patinet tractor submarí autocar góndola piragua pesquer
+    avioneta caravana tricicle monopatí planador parapent ascensor limusina
+    bicicleta furgoneta funicular telefèric carruatge dirigible petrolier`,
+  'Roba i complements': `
+    fil xal tul lli vel
+    roba bata bota seda llaç peto capa
+    abric gorra boina botes anell
+    camisa vestit jersei guants barret mitges calces pijama barnús agulla màniga texans anorac
+    jaqueta armilla corbata corbatí bufanda mitjons sabates biquini cinturó tirants cartera polsera fermall caputxa butxaca xandall mocador diadema
+    faldilla banyador davantal paraigua motxilla rellotge collaret
+    samarreta pantalons americana sandàlies xancletes calçotets arracades gavardina`,
+}).map(([topic, words]) => [topic, words.trim().split(/\s+/)]));

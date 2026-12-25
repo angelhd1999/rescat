@@ -1,4 +1,4 @@
-/* Level 4, L'anagrama ascendent: one minute to solve five anagrams, from 3 to 7 letters. */
+/* Level 4, L'anagrama ascendent: one minute to solve five anagrams, from 3 to 7 letters. A mistake ends it. */
 
 const LEVEL4_MS = 60 * 1000;
 const L4_POINTS = { 3: 5, 4: 10, 5: 15, 6: 20, 7: 25 };
@@ -8,12 +8,12 @@ const l4 = {
   fromLevel1: false,
   purse: 0,
   summary: '',    // text to share
-  rungs: [],      // { clue, answers, accepted, solution, gain }; gain stays null until climbed
+  rungs: [],      // { clue, answers, accepted, solution, gain }; gain stays null until solved
   index: 0,
   letters: '',    // the clue in tile form
   order: [],
   selected: [],
-  rescued: false, // the wildcard has been spent
+  failed: '',     // the wrong word that ended the round
 };
 
 /* Entry format: "common words|rarer accepted words" (see js/lang/ca-anagrams.js). */
@@ -28,15 +28,16 @@ function makeRung(length) {
 function renderClimb() {
   $('l4-climb').replaceChildren(...l4.rungs.map((rung, i) => {
     const climbed = rung.gain !== null;
-    const el = element('li', climbed ? (rung.gain ? 'done' : 'rescued') : i === l4.index ? 'now' : '');
+    const el = element('li', climbed ? 'done' : i === l4.index ? 'now' : '');
     el.style.setProperty('--step', i);
     el.append(
       element('span', '', climbed ? `${rung.clue} → ${rung.solution}` : T.nLetters(L4_LENGTHS[i])),
-      element('span', 'climb-points', climbed && !rung.gain ? T.rescuedTag : `+${L4_POINTS[L4_LENGTHS[i]]}`),
+      element('span', 'climb-points', `+${T.euros(L4_POINTS[L4_LENGTHS[i]])}`),
     );
     return el;
   }));
-  $('score').textContent = l4.purse;
+  $('score').textContent = T.euros(l4.purse);
+  $('l4-rescue').disabled = l4.rungs.filter(rung => rung.gain === null).length < 2;
 }
 
 function selectL4(selected) {
@@ -62,14 +63,22 @@ function loadRung() {
 }
 
 /* ─── Playing ────────────────────────────────────────────────────────────── */
+/* Moves to the following anagram still to solve, going round. Returns false when none is left. */
+function nextRung() {
+  const n = l4.rungs.length;
+  for (let step = 1; step <= n; step++) {
+    const i = (l4.index + step) % n;
+    if (l4.rungs[i].gain === null) { l4.index = i; loadRung(); return true; }
+  }
+  return false;
+}
+
 function climb(solution, gain) {
   Object.assign(l4.rungs[l4.index], { solution, gain });
   l4.purse += gain;
-  l4.index++;
   vibrate(20);
-  if (l4.index === l4.rungs.length) { session.finish(); return; }
-  loadRung();
-  showMessage($('l4-message'), gain ? `${solution}! +${gain}` : T.rescued(solution), 'ok');
+  if (!nextRung()) { session.finish(); return; }
+  showMessage($('l4-message'), `${solution}! +${T.euros(gain)}`, 'ok');
 }
 
 /* There is no confirm button: using the last letter submits the word. */
@@ -81,16 +90,15 @@ function tapL4(idx) {
   const word = l4.selected.map(i => l4.letters[i]).join('');
   const solution = l4.rungs[l4.index].accepted.get(word);
   if (solution) { climb(solution, L4_POINTS[word.length]); return; }
-  wrong($('l4-message'), $('l4-current'),
-    word === l4.letters ? T.mustDiffer : T.wordWrong(word));
   selectL4([]);
+  if (word === l4.letters) { wrong($('l4-message'), $('l4-current'), T.mustDiffer); return; } // a slip, not an answer
+  l4.failed = word;
+  session.finish();
 }
 
+/* "Rescat!" leaves this anagram for later. */
 function rescue() {
-  if (!session.running || l4.rescued) return;
-  l4.rescued = true;
-  $('l4-rescue').disabled = true;
-  climb(l4.rungs[l4.index].answers[0], 0);
+  if (session.running) nextRung();
 }
 
 /* ─── Level flow ─────────────────────────────────────────────────────────── */
@@ -113,29 +121,29 @@ const level4 = {
   start() {
     l4.rungs = L4_LENGTHS.map(makeRung);
     l4.index = 0;
-    l4.rescued = false;
+    l4.failed = '';
     l4.selected = [];
     session.start(this, LEVEL4_MS);
     this.redraw();
   },
 
   redraw() {
-    $('l4-rescue').disabled = l4.rescued;
     $('l4-message').textContent = '';
     loadRung();
   },
 
   end() {
-    const top = l4.index === l4.rungs.length;
+    const solved = l4.rungs.filter(rung => rung.gain !== null).length;
+    const top = solved === l4.rungs.length;
     tally.add('final', top);
     if (top) l4.purse *= 2;
     const record = l4.fromLevel1 && recordTotal(l4.purse);
 
-    $('end4-title').textContent = top ? T.reachedTop : session.remaining > 0 ? T.roundOver : T.timeUp;
-    showPoints('end4', l4.purse);
+    $('end4-title').textContent = top ? T.reachedTop : l4.failed ? T.wordWrong(l4.failed) : session.remaining > 0 ? T.roundOver : T.timeUp;
+    showPoints('end4', l4.purse, true);
     $('end4-summary').textContent = [
-      top ? T.doubled : T.anagramsSolved(l4.index, l4.rungs.length),
-      record ? T.newRecord : l4.fromLevel1 ? T.record(store.get('bestTotal', 0)) : recordSolo('level4', l4.purse),
+      top ? T.doubled : T.anagramsSolved(solved, l4.rungs.length),
+      record ? T.newRecord : l4.fromLevel1 ? T.record(store.get('bestPot', 0)) : recordSolo('level4', l4.purse),
     ].join(' · ');
     $('end4-words').replaceChildren(...l4.rungs.map(({ clue, answers, solution, gain }) => {
       const pair = element('span');
@@ -143,11 +151,11 @@ const level4 = {
       (solution ? [solution] : answers).forEach((word, i) => pair.append(i ? ', ' : '', wordLink(word)));
       const li = element('li', gain === null ? 'lost' : '');
       li.append(pair);
-      li.append(gain ? element('strong', '', `+${gain}`) : element('span', '', gain === 0 ? T.rescuedTag : T.notSolved));
+      li.append(gain ? element('strong', '', `+${T.euros(gain)}`) : element('span', '', T.notSolved));
       return li;
     }));
     progress.mark(null);
-    if (l4.fromLevel1) l4.summary = finishGame(l4.purse, true);
+    if (l4.fromLevel1) l4.summary = finishGame(l4.purse);
     $('btn-new').hidden = !l4.fromLevel1;
     $('btn-again4').hidden = l4.fromLevel1;
     $('btn-share4').hidden = !l4.fromLevel1;

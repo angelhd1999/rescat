@@ -1,6 +1,6 @@
 /* Start screen, navigation between levels, and events shared by all levels. */
 
-const LEVEL_NAMES = Object.fromEntries([level1, level2, level3, level4].map(level => [level.id, level.name]));
+const LEVEL_NAMES = Object.fromEntries([level1, verseLevel, level2, level3, level4].map(level => [level.id, level.name]));
 
 let updateReady = false; // a newer version is installed; load it when no game is on screen
 
@@ -8,7 +8,7 @@ function showStart() {
   if (updateReady) { location.reload(); return; }
   online.renderButton();
   for (const [id, key] of Object.entries({
-    'best-total': 'bestTotal', 'best-1': 'best', 'best-2': 'solo.level2', 'best-3': 'solo.level3', 'best-4': 'solo.level4',
+    'best-total': 'bestPot', 'best-1': 'escalada', 'best-2': 'solo.grid', 'best-3': 'solo.clues', 'best-4': 'solo.level4', 'best-5': 'solo.verse',
   })) {
     const points = store.get(key, 0);
     $(id).textContent = points > 0 ? T.best(points) : '';
@@ -20,7 +20,7 @@ function showStart() {
   const streak = result && result.day >= today - 1 ? result.streak : 0;
   $('daily-date').textContent = daily.label(today);
   $('daily-text').textContent = done
-    ? T.dailyDone(T.nPoints(result.points))
+    ? T.dailyDone(T.euros(result.points))
     : progress.load(today) ? T.dailyHalf
     : T.dailyText;
   $('daily-streak').textContent = streak > 1 ? T.streak(streak) : '';
@@ -34,7 +34,8 @@ function showStart() {
 
 /* Opens the introduction of the level that follows the one just finished. */
 function goToNext(id) {
-  if (id === 'level2') level2.chooseTopic(l1.score);
+  if (id === 'verse') verseLevel.start(l1.score);
+  else if (id === 'level2') level2.chooseTopic(lv.purse);
   else if (id === 'level3') level3.intro(l2.purse, l2.fromLevel1);
   else level4.intro(l3.purse, l3.fromLevel1);
 }
@@ -53,8 +54,9 @@ for (const [id, begin] of Object.entries({
   'btn-start2': () => level2.chooseTopic(),
   'btn-start3': () => level3.intro(),
   'btn-start4': () => level4.intro(),
+  'btn-start5': () => verseLevel.start(),
+  'btn-again5': () => verseLevel.start(),
   'btn-again': () => level1.start(),
-  'btn-lost': () => level1.start(),
   'btn-rematch': () => level3.intro(),
   'btn-again2': () => level2.chooseTopic(),
   'btn-again4': () => level4.intro(),
@@ -62,8 +64,9 @@ for (const [id, begin] of Object.entries({
 })) $(id).addEventListener('click', () => { deal.reset(); begin(); });
 
 /* Buttons that carry the current game on to its next round. */
-for (const id of ['level2', 'level3', 'level4']) $(`btn-${id}`).addEventListener('click', () => goToNext(id));
+for (const id of ['verse', 'level2', 'level3', 'level4']) $(`btn-${id}`).addEventListener('click', () => goToNext(id));
 $('btn-continue').addEventListener('click', () => progress.restore());
+$('btn-duel').addEventListener('click', () => level3.start());
 $('btn-final').addEventListener('click', () => level4.start());
 
 $('btn-daily').addEventListener('click', () => {
@@ -107,13 +110,6 @@ document.addEventListener('keydown', e => {
   }
   level.onKey(e);
 });
-
-$('score-table').append(...[[T.lettersHead, len => len], [T.points, len => SCORE_TABLE[len]]].map(([label, cell]) => {
-  const row = element('tr');
-  row.append(element('th', '', label), ...Object.keys(SCORE_TABLE).map(len => element('td', '', String(cell(len)))));
-  return row;
-}));
-$('ladder-note').textContent = T.ladderNote(LADDER_BONUS);
 
 $('languages').append(...Object.entries(LANGUAGES).map(([lang, name]) => {
   const btn = element('button', 'btn', name);

@@ -7,9 +7,9 @@ const VERSION = '__VERSION__';
 const CACHE = `rescat-${VERSION}`;
 const LANGUAGES = ['ca', 'es', 'en'];
 const ASSETS = [
-  './', 'css/style.css', 'js/boot.js', 'js/core.js', 'js/feel.js', 'js/level1.js', 'js/level2.js', 'js/level3.js',
+  './', 'css/style.css', 'js/boot.js', 'js/core.js', 'js/feel.js', 'js/level1.js', 'js/verse.js', 'js/level2.js', 'js/level3.js',
   'js/level4.js', 'js/progress.js', 'js/daily.js', 'js/net.js', 'js/online.js', 'js/main.js',
-  ...LANGUAGES.flatMap(lang => ['', '-dictionary', '-base-words', '-topics', '-anagrams', '-rare-words']
+  ...LANGUAGES.flatMap(lang => ['', '-dictionary', '-base-words', '-topics', '-anagrams', '-rare-words', '-verses', '-clues']
     .map(part => `js/lang/${lang}${part}.js`)),
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

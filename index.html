@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10182b">
-  <meta name="description" content="Joc d'anagrames en català: forma tantes paraules com puguis en 3 minuts.">
+  <meta name="description" content="Joc d'anagrames en català: quatre proves de paraules i un repte nou cada dia.">
   <title>Rescat – Anagrames</title>
   <meta property="og:title" content="Rescat – Anagrames en català">
   <meta property="og:description" content="Quatre proves de paraules i un repte nou cada dia.">
@@ -25,18 +25,13 @@
       <h1 class="brand">Rescat <span id="level-name"></span></h1>
       <button class="stat stat-time" id="btn-pause">
         <span class="stat-label"><span id="pause-label" data-t="pause"></span> <i id="pause-icon" aria-hidden="true">❚❚</i></span>
-        <span class="stat-value" id="timer">3:00</span>
+        <span class="stat-value" id="timer">1:00</span>
       </button>
     </header>
 
     <div class="level" id="level1">
     <section class="ladder" id="ladder" data-t-label="ladderLabel"></section>
-
-    <section class="found" data-t-label="foundLabel">
-      <p class="found-empty" id="found-empty" data-t="l1Empty"></p>
-      <ul class="found-list" id="found-list"></ul>
-    </section>
-    <p class="last-clue" id="l1-clue" data-t="allLetters" hidden><strong id="l1-clue-word"></strong></p>
+    <p class="clue original" data-t="originalWord"><strong id="l1-base"></strong></p>
 
     <section class="play">
       <p class="message" id="message" role="status"></p>
@@ -50,41 +45,61 @@
     </section>
     </div>
 
+    <div class="level" id="verse" hidden>
+      <p class="round" id="lv-round"></p>
+      <section class="stage verse-stage">
+        <p class="prize" id="lv-prize" data-t="solveNow"><strong id="lv-points"></strong></p>
+        <blockquote class="entry verse" id="lv-verse"></blockquote>
+        <p class="stage-help" id="lv-source"></p>
+      </section>
+      <section class="play">
+        <p class="message" id="lv-message" role="status"></p>
+        <div class="play" id="lv-letters">
+          <div class="current syllables" id="lv-current" data-t-label="yourWord"></div>
+          <div class="tiles syllables" id="lv-tiles" data-t-label="syllables"></div>
+          <div class="controls controls-2">
+            <button class="btn" id="lv-clear" data-t="clear"></button>
+            <button class="btn btn-primary" id="lv-submit" data-t="confirm"></button>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="lv-next" hidden></button>
+      </section>
+    </div>
+
     <div class="level" id="level2" hidden>
       <p class="round" id="l2-round"></p>
       <section class="board-area">
-        <div class="board" id="l2-board" role="img"></div>
-        <p class="prize" id="l2-prize"></p>
+        <div class="grid" id="l2-board"></div>
       </section>
       <section class="play">
         <p class="message" id="l2-message" role="status"></p>
         <p class="mode" id="l2-mode"></p>
         <div class="keys" id="l2-keys" data-t-label="keyboard"></div>
-        <div class="controls controls-2" id="l2-buy">
-          <button class="btn" id="l2-pass" data-t="pass"></button>
-          <button class="btn btn-primary" id="l2-solve" data-t="solve"></button>
-        </div>
-        <div class="controls" id="l2-solving" hidden>
-          <button class="btn" id="l2-cancel" data-t="back"></button>
+        <div class="controls controls-2" id="l2-solving" hidden>
           <button class="btn" id="l2-back" data-t="clear"></button>
-          <button class="btn btn-primary" id="l2-submit" data-t="confirm"></button>
+          <button class="btn btn-primary" id="l2-pass" data-t="rescue"></button>
         </div>
-        <button class="btn btn-primary" id="l2-next" hidden></button>
+        <button class="btn" id="l2-solve" data-t="solve"></button>
       </section>
     </div>
 
     <div class="level" id="level3" hidden>
       <p class="round" id="l3-round"></p>
-      <section class="duel" id="l3-duel"></section>
+      <section class="stage verse-stage">
+        <div class="entry">
+          <p class="definition" id="l3-clue"></p>
+          <p class="clue-answer" id="l3-answer"></p>
+        </div>
+      </section>
       <section class="play">
         <p class="message" id="l3-message" role="status"></p>
-        <p class="clue" id="l3-reveal" data-t="withAll" hidden><strong id="l3-base"></strong></p>
-        <div class="current" id="l3-current" data-t-label="yourWord"></div>
-        <div class="tiles" id="l3-tiles" data-t-label="letters"></div>
-        <div class="controls" id="l3-controls">
-          <button class="btn" id="l3-clear" data-t="clear"></button>
-          <button class="btn" id="l3-shuffle" data-t="shuffle"></button>
-          <button class="btn btn-primary" id="l3-submit" data-t="confirm"></button>
+        <div class="play" id="l3-letters">
+          <div class="current" id="l3-current" data-t-label="yourWord"></div>
+          <div class="tiles" id="l3-tiles" data-t-label="letters"></div>
+          <div class="controls controls-2">
+            <button class="btn" id="l3-clear" data-t="clear"></button>
+            <button class="btn" id="l3-shuffle" data-t="shuffle"></button>
+          </div>
         </div>
         <button class="btn btn-primary" id="l3-next" hidden></button>
       </section>
@@ -148,14 +163,10 @@
       <button class="btn round-btn daily" id="btn-daily"><strong data-t="dailyName"><span id="daily-date"></span></strong><span id="daily-text"></span> <em id="daily-streak"></em></button>
       <h3 class="step" data-t="oneRound"></h3>
       <button class="btn round-btn" data-t-end="about.0" id="btn-start1"><strong data-t="names.0"><span data-t="lengths.0"><em class="best" id="best-1"></em></span></strong></button>
+      <button class="btn round-btn" data-t-end="about.4" id="btn-start5"><strong data-t="names.4"><span data-t="lengths.4"><em class="best" id="best-5"></em></span></strong></button>
       <button class="btn round-btn" data-t-end="about.1" id="btn-start2"><strong data-t="names.1"><span data-t="lengths.1"><em class="best" id="best-2"></em></span></strong></button>
       <button class="btn round-btn" data-t-end="about.2" id="btn-start3"><strong data-t="names.2"><span data-t="lengths.2"><em class="best" id="best-3"></em></span></strong></button>
       <button class="btn round-btn" data-t-end="about.3" id="btn-start4"><strong data-t="names.3"><span data-t="lengths.3"><em class="best" id="best-4"></em></span></strong></button>
-      <details class="scoring">
-        <summary data-t="scoring"></summary>
-        <table class="scores"><tbody id="score-table"></tbody></table>
-        <p class="card-note" id="ladder-note"></p>
-      </details>
       <div class="languages" id="languages" role="group" data-t-label="language"></div>
       <button class="btn btn-quiet btn-sound"></button>
     </div>
@@ -176,13 +187,22 @@
       <h2 class="card-title" id="end-title"></h2>
       <p class="end-score"><strong id="end-score">0</strong><span id="end-points"></span></p>
       <p class="card-lead" id="end-summary"></p>
-      <p class="base-reveal"><span data-t="baseReveal"></span><strong id="end-base"></strong></p>
-      <div id="missed">
-        <h3 class="missed-title" data-t="missed"></h3>
-        <ul class="found-list missed-list" id="missed-list"></ul>
-      </div>
-      <button class="btn btn-primary btn-wide" id="btn-level2" data-t="nextPenjat"></button>
+      <p class="card-lead" data-t="originalWord"><strong id="end-base"></strong></p>
+      <ul class="results" id="end-words"></ul>
+      <button class="btn btn-primary btn-wide" id="btn-verse" data-t="nextVerseRound"></button>
       <button class="btn btn-wide" id="btn-again" data-t="repeatL1"></button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-end5" role="dialog" aria-modal="true" aria-labelledby="end5-title" hidden>
+    <div class="card">
+      <h2 class="card-title" id="end5-title"></h2>
+      <p class="end-score"><strong id="end5-score">0</strong><span id="end5-points"></span></p>
+      <p class="card-lead" id="end5-summary"></p>
+      <ul class="results verses" id="end5-verses"></ul>
+      <button class="btn btn-primary btn-wide" id="btn-level2" data-t="nextPenjat"></button>
+      <button class="btn btn-primary btn-wide" id="btn-again5" data-t="again"></button>
+      <button class="btn btn-wide btn-home" data-t="home"></button>
     </div>
   </div>
 
@@ -216,10 +236,9 @@
         <li data-t="duelRules.0"></li>
         <li data-t="duelRules.1"></li>
         <li data-t="duelRules.2"></li>
-        <li data-t="duelRules.3"></li>
       </ul>
-      <h3 class="step" data-t="pickRival"></h3>
-      <div id="duel-rivals"></div>
+      <button class="btn btn-primary btn-wide" id="btn-duel" data-t="go"></button>
+      <button class="btn btn-wide btn-home" data-t="home"></button>
     </div>
   </div>
 
@@ -228,10 +247,8 @@
       <h2 class="card-title" id="end3-title"></h2>
       <p class="end-score"><strong id="end3-score">0</strong><span id="end3-points"></span></p>
       <p class="card-lead" id="end3-summary"></p>
-      <ul class="results" id="end3-rounds"></ul>
+      <ul class="results verses" id="end3-rounds"></ul>
       <button class="btn btn-primary btn-wide" id="btn-level4" data-t="nextFinal"></button>
-      <button class="btn btn-wide" id="btn-share3" data-t="shareIt"></button>
-      <button class="btn btn-primary btn-wide" id="btn-lost" data-t="newGame"></button>
       <button class="btn btn-primary btn-wide" id="btn-rematch" data-t="again"></button>
       <button class="btn btn-wide btn-home" data-t="home"></button>
     </div>

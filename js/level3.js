@@ -1,269 +1,136 @@
-/* Level 3, El duel: race the computer to the longest word. First to three rounds wins. */
-
-const L3_ROUND_MS = 30 * 1000;
-const L3_TO_WIN = 3;
-const L3_MIN_LENGTH = 4;
-
 /*
- * Each step is a word the computer finds: its length, the time window in seconds, and how likely it is.
- * Windows must not overlap, so its words only get longer. The first step always happens, so a round
- * always has a winner.
+ * El duel: five clues, each with the letters of its answer out of order. On TV two contestants take turns
+ * and have ten seconds to say it; alone you get all five, and some more time because you must tap the letters.
  */
-/* id is the key of the saved results: do not translate it. */
-const RIVALS = [
-  { id: 'Aprenent', name: T.rivals[0], bonus: 10, steps: [[4, 8, 13, 1], [5, 17, 27, .6]] },
-  { id: 'Expert', name: T.rivals[1], bonus: 20, steps: [[5, 7, 12, 1], [6, 15, 25, .7]] },
-  { id: 'Campió', name: T.rivals[2], bonus: 40, steps: [[5, 4, 7, 1], [6, 9, 14, .9], [7, 16, 23, .6], [8, 24, 29, .25]] },
-];
+
+const L3_CLUE_MS = 15 * 1000;
+const L3_CLUES = 5;
+const L3_GAIN = 20; // euros
 
 const l3 = {
   fromLevel1: false,
   purse: 0,
-  rival: RIVALS[0],
-  base: '',
+  clue: '',
+  answer: '',
+  letters: '',      // the answer in tile form
   order: [],
   selected: [],
-  plan: [],         // computer's words still to come: { word, at }, at = ms into the round
-  you: null,        // best word so far: { word, at }
-  cpu: null,
   revealed: false,
-  summary: '',      // text to share when the game ends here
-  rounds: [],       // { base, you, cpu, won, gain }
+  results: [],      // { clue, answer, gain }; gain is null when missed
 };
 
-const roundsWon = won => l3.rounds.filter(r => r.won === won).length;
-const elapsedL3 = () => L3_ROUND_MS - session.remaining;
-const spelling = key => DICTIONARY.get(key).text;
-
-/* Longer wins; between equal lengths, the earlier one. */
-function beats(a, b) {
-  if (!a || !b) return Boolean(a);
-  return a.word.length > b.word.length || (a.word.length === b.word.length && a.at < b.at);
-}
-
-/* The computer only plays everyday words, the same ones level 1 may suggest. */
-function planRival(base, steps, random = Math.random) {
-  const byLength = new Map();
-  for (const [key, { common }] of DICTIONARY) {
-    if (!common || !canForm(key, base)) continue;
-    if (!byLength.has(key.length)) byLength.set(key.length, []);
-    byLength.get(key.length).push(key);
-  }
-  const plan = [];
-  for (const [length, from, to, chance] of steps) {
-    const words = byLength.get(length);
-    if (!words || random() >= chance) continue;
-    plan.push({
-      word: words[Math.floor(random() * words.length)],
-      at: (from + random() * (to - from)) * 1000,
-    });
-  }
-  return plan;
-}
-
 /* ─── Rendering ──────────────────────────────────────────────────────────── */
-function sideRow(name, best, wins, leading, masked) {
-  const row = element('div', leading ? 'side leading' : 'side');
-  const who = element('div');
-  const pips = element('div', 'pips');
-  pips.setAttribute('role', 'img');
-  pips.setAttribute('aria-label', T.roundsWon(wins));
-  for (let i = 0; i < L3_TO_WIN; i++) pips.append(element('span', i < wins ? 'pip won' : 'pip'));
-  who.append(element('div', 'side-name', name), pips);
-
-  const word = element('div', 'side-word');
-  if (best && masked) {
-    const blocks = element('span', 'masked');
-    blocks.append(...[...best.word].map(() => element('i')));
-    word.append(blocks);
-  } else if (best) word.append(spelling(best.word));
-  word.append(element('small', '', best ? T.nLetters(best.word.length) : T.nothingYet));
-  row.append(who, word);
-  return row;
-}
-
-function renderDuel() {
-  $('score').textContent = l3.purse;
-  const youLead = beats(l3.you, l3.cpu);
-  $('l3-duel').replaceChildren(
-    sideRow(T.you, l3.you, roundsWon(true), youLead, false),
-    sideRow(l3.rival.name, l3.cpu, roundsWon(false), Boolean(l3.cpu) && !youLead, !l3.revealed),
-  );
-  for (const id of ['l3-current', 'l3-tiles', 'l3-controls']) $(id).hidden = l3.revealed;
-  for (const id of ['l3-reveal', 'l3-next']) $(id).hidden = !l3.revealed;
+function renderClue() {
+  const { revealed, results } = l3;
+  $('score').textContent = T.euros(l3.purse);
+  $('l3-round').textContent = T.onRound(results.length + (revealed ? 0 : 1), L3_CLUES);
+  $('l3-clue').textContent = l3.clue;
+  $('l3-answer').textContent = revealed ? l3.answer : '';
+  $('l3-letters').hidden = revealed;
+  $('l3-next').hidden = !revealed;
+  $('l3-next').textContent = results.length < L3_CLUES ? T.nextClue : T.seeResult;
 }
 
 function selectL3(selected) {
   l3.selected = selected;
-  syncTiles($('l3-tiles'), $('l3-current'), l3.base, selected);
+  syncTiles($('l3-tiles'), $('l3-current'), l3.letters, selected);
   $('l3-clear').disabled = selected.length === 0;
-  $('l3-submit').disabled = selected.length < L3_MIN_LENGTH;
 }
 
 function shuffleL3() {
   shuffle(l3.order);
-  buildTiles($('l3-tiles'), l3.base, l3.order);
+  buildTiles($('l3-tiles'), l3.letters, l3.order);
   selectL3(l3.selected);
 }
 
-/* ─── Playing a round ────────────────────────────────────────────────────── */
-function startRound() {
-  // Letters already seen in level 1 of this game would be an unfair head start.
-  do l3.base = deal.draw('duel', BASE_WORDS, 2 * L3_TO_WIN); while (l3.fromLevel1 && l3.base === l1.base);
-  l3.order = [...l3.base].map((_, i) => i);
+/* ─── Playing ────────────────────────────────────────────────────────────── */
+function startClue() {
+  [l3.clue, l3.answer] = deal.draw('clues', CLUES, L3_CLUES).split('|');
+  l3.letters = normalise(l3.answer);
+  l3.order = [...l3.letters].map((_, i) => i);
   l3.selected = [];
-  l3.plan = planRival(l3.base, l3.rival.steps, deal.random(`rival.${l3.rounds.length}`));
-  l3.you = null;
-  l3.cpu = null;
   l3.revealed = false;
-  session.start(level3, L3_ROUND_MS);
+  session.start(level3, L3_CLUE_MS);
   level3.redraw();
 }
 
-function submitL3() {
-  if (!session.running || l3.selected.length === 0) return;
-  session.tick(); // settle the computer's words up to this instant
-  if (!session.running) return;
-  const word = l3.selected.map(i => l3.base[i]).join('');
-  let error = null;
-  if (word.length < L3_MIN_LENGTH) error = T.minLetters(L3_MIN_LENGTH);
-  else if (!DICTIONARY.has(word)) error = T.notInDictionary;
-  else if (l3.you && word.length <= l3.you.word.length) error = T.mustBeLonger;
-  if (error) {
-    wrong($('l3-message'), $('l3-current'), error);
-    return;
-  }
-  l3.you = { word, at: elapsedL3() };
-  vibrate(20);
-  selectL3([]);
-  if (word.length === l3.base.length) { closeRound(); return; }
-  renderDuel();
-  showMessage($('l3-message'), beats(l3.you, l3.cpu) ? T.leading : T.behind, 'ok');
-}
-
-function renderRoundLabels() {
-  const number = l3.rounds.length + (l3.revealed ? 0 : 1);
-  $('l3-round').textContent = T.duelRound(number, L3_TO_WIN);
-  $('l3-base').textContent = spelling(l3.base);
-  const over = Math.max(roundsWon(true), roundsWon(false)) === L3_TO_WIN;
-  $('l3-next').textContent = over ? T.seeResult : T.nextRound;
-}
-
-function closeRound() {
+function closeClue(gain) {
   session.stop();
-  const { base, you, cpu } = l3;
-  const won = beats(you, cpu);
-  const gain = won ? SCORE_TABLE[you.word.length] : 0;
-  l3.rounds.push({ base, you, cpu, won, gain });
-  l3.purse += gain;
+  l3.results.push({ clue: l3.clue, answer: l3.answer, gain });
+  l3.purse += gain ?? 0;
   l3.revealed = true;
-  renderRoundLabels();
-  renderDuel();
+  renderClue();
   $('l3-next').focus({ preventScroll: true });
-  if (won) showMessage($('l3-message'), T.roundYours(gain), 'ok', 'big');
-  else showMessage($('l3-message'), T.roundCpu, 'err');
+  if (gain === null) showMessage($('l3-message'), T.clueMissed, 'err');
+  else showMessage($('l3-message'), T.solved(gain), 'ok', 'big');
+}
+
+/* There is no confirm button: using the last letter submits the answer. */
+function tapL3(idx) {
+  if (!session.running) return;
+  selectL3(toggled(l3.selected, idx));
+  if (l3.selected.length < l3.letters.length) return;
+  const word = l3.selected.map(i => l3.letters[i]).join('');
+  if (word === l3.letters) { vibrate(20); closeClue(L3_GAIN); return; }
+  wrong($('l3-message'), $('l3-current'), T.wordWrong(word));
+  selectL3([]);
 }
 
 /* ─── Level flow ─────────────────────────────────────────────────────────── */
 const level3 = {
   id: 'level3',
   name: T.names[2],
-  urgentMs: 10 * 1000,
+  urgentMs: 5 * 1000,
 
-  /* Without arguments, plays the duel on its own from zero points. */
+  /* Without arguments, plays the duel on its own from zero. */
   intro(purse = 0, fromLevel1 = false) {
     l3.fromLevel1 = fromLevel1;
     l3.purse = purse;
-    $('duel-purse').textContent = fromLevel1
-      ? T.duelPurse(purse)
-      : T.duelAlone;
-    $('duel-rivals').replaceChildren(...RIVALS.map(rival => {
-      const btn = element('button', 'btn round-btn');
-      const title = element('strong', '', rival.name);
-      title.append(element('span', '', T.ifYouWin(rival.bonus)));
-      const { wins, played } = tally.get(rival.id);
-      btn.append(title, played ? T.beaten(wins, played) : T.neverPlayed);
-      btn.addEventListener('click', () => this.start(rival));
-      return btn;
-    }));
+    $('duel-purse').textContent = fromLevel1 ? T.duelPurse(purse) : '';
     showOverlay('overlay-duel');
   },
 
-  start(rival) {
-    l3.rival = rival;
-    l3.rounds = [];
-    startRound();
+  start() {
+    l3.results = [];
+    startClue();
   },
 
   waiting: () => l3.revealed,
 
   redraw() {
-    renderRoundLabels();
     $('l3-message').textContent = '';
     shuffleL3();
-    renderDuel();
+    renderClue();
   },
 
-  onTick() {
-    let found = false;
-    while (l3.plan.length && l3.plan[0].at <= elapsedL3()) {
-      l3.cpu = l3.plan.shift();
-      found = true;
-    }
-    if (!found) return;
-    if (l3.cpu.word.length === l3.base.length) { closeRound(); return; }
-    sound.play('rival');
-    renderDuel();
-  },
-
-  /* Time up closes the round; quitting (time left) concedes the duel. */
+  /* Time up shows the answer; quitting (time left) goes to the results. */
   end() {
-    if (session.remaining === 0 && !l3.revealed) { closeRound(); return; }
-    this.showResult();
-  },
-
-  showResult() {
-    const won = roundsWon(true) === L3_TO_WIN;
-    tally.add(l3.rival.id ?? l3.rival.name, won);
-    if (won) l3.purse += l3.rival.bonus;
-    const record = l3.fromLevel1 && recordTotal(l3.purse);
-
-    $('end3-title').textContent = !won ? T.duelLost : l3.fromLevel1 ? T.duelPassed : T.duelWon;
-    showPoints('end3', l3.purse);
-    $('end3-summary').textContent = [
-      T.duelScore(roundsWon(true), roundsWon(false), l3.rival.name),
-      won ? T.forWinning(l3.rival.bonus) : '',
-      l3.fromLevel1 ? (record ? T.newRecord : '') : recordSolo('level3', l3.purse),
-    ].filter(Boolean).join(' · ');
-    $('end3-rounds').replaceChildren(...l3.rounds.map(r => {
-      const word = best => (best ? wordLink(spelling(best.word)) : '—');
-      const pair = element('span');
-      pair.append(word(r.you), T.versus, word(r.cpu));
-      const li = element('li', r.won ? '' : 'lost');
-      li.append(pair);
-      li.append(r.won ? element('strong', '', `+${r.gain}`) : element('span', '', T.lost));
+    if (session.remaining === 0 && !l3.revealed) { closeClue(null); return; }
+    if (!l3.revealed) l3.results.push({ clue: l3.clue, answer: l3.answer, gain: null });
+    const right = l3.results.filter(r => r.gain !== null).length;
+    $('end3-title').textContent = T.roundOver;
+    showPoints('end3', l3.purse, true);
+    $('end3-summary').textContent = T.cluesSolved(right, L3_CLUES) + (l3.fromLevel1 ? '' : ` · ${recordSolo('clues', l3.purse)}`);
+    $('end3-rounds').replaceChildren(...l3.results.map(({ clue, answer, gain }) => {
+      const li = element('li', gain === null ? 'lost' : '');
+      const what = element('span');
+      what.append(wordLink(answer), element('small', '', clue));
+      li.append(what, gain === null ? element('span', '', T.unsolved) : element('strong', '', `+${T.euros(gain)}`));
       return li;
     }));
-    const over = l3.fromLevel1 && !won;
-    if (over) l3.summary = finishGame(l3.purse, false);
-    progress.mark(won && l3.fromLevel1 ? { next: 'level4' } : null);
-    $('btn-share3').hidden = !over;
-    sound.play(won ? 'win' : 'lose');
-    if (won) celebrate();
-    $('btn-level4').hidden = !won || !l3.fromLevel1;
-    $('btn-lost').hidden = won || !l3.fromLevel1;
+    $('btn-level4').hidden = !l3.fromLevel1;
     $('btn-rematch').hidden = l3.fromLevel1;
+    progress.mark(l3.fromLevel1 ? { next: 'level4' } : null);
     showOverlay('overlay-end3');
   },
 
   onKey(e) {
-    if (e.key === 'Enter') submitL3();
-    else if (e.key === 'Backspace') selectL3(l3.selected.slice(0, -1));
+    if (e.key === 'Backspace') selectL3(l3.selected.slice(0, -1));
     else if (e.key === 'Escape') selectL3([]);
     else {
       const key = normalise(e.key);
-      const idx = l3.order.find(i => l3.base[i] === key && !l3.selected.includes(i));
-      if (idx !== undefined) selectL3(toggled(l3.selected, idx));
+      const idx = l3.order.find(i => l3.letters[i] === key && !l3.selected.includes(i));
+      if (idx !== undefined) tapL3(idx);
     }
   },
 };
@@ -271,7 +138,7 @@ const level3 = {
 /* ─── Input ──────────────────────────────────────────────────────────────── */
 $('l3-tiles').addEventListener('click', e => {
   const tile = e.target.closest('.tile');
-  if (tile && session.running) selectL3(toggled(l3.selected, Number(tile.dataset.idx)));
+  if (tile) tapL3(Number(tile.dataset.idx));
 });
 $('l3-current').addEventListener('click', e => {
   const letter = e.target.closest('.letter');
@@ -279,9 +146,8 @@ $('l3-current').addEventListener('click', e => {
 });
 $('l3-clear').addEventListener('click', () => selectL3([]));
 $('l3-shuffle').addEventListener('click', shuffleL3);
-$('l3-submit').addEventListener('click', submitL3);
-$('btn-share3').addEventListener('click', e => share(l3.summary, e.currentTarget));
 $('l3-next').addEventListener('click', () => {
-  if (Math.max(roundsWon(true), roundsWon(false)) === L3_TO_WIN) level3.showResult();
-  else startRound();
+  if (!l3.revealed) return;
+  if (l3.results.length < L3_CLUES) startClue();
+  else session.finish();
 });

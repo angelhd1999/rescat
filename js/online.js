@@ -3,6 +3,13 @@
  * keeps sending everyone the same view of it; each player keeps sending their current answer.
  * Both are repeated every couple of seconds, so a lost message or a reconnection fixes itself.
  */
+
+/* Longer wins; between equal lengths, the earlier one. */
+function beats(a, b) {
+  if (!a || !b) return Boolean(a);
+  return a.word.length > b.word.length || (a.word.length === b.word.length && a.at < b.at);
+}
+
 const PROTOCOL = 1; // raise it when old and new versions could not play together
 const MAX_PLAYERS = 4;
 const MATCH_ROUNDS = 6;

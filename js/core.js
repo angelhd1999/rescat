@@ -42,10 +42,10 @@ const store = {
   },
 };
 
-/* Best total of a full game (one that began at level 1). Returns whether this beats it. */
+/* Best total, in euros, of a full game (one that began at level 1). Returns whether this beats it. */
 function recordTotal(points) {
-  const record = points > store.get('bestTotal', 0);
-  if (record) store.set('bestTotal', points);
+  const record = points > store.get('bestPot', 0);
+  if (record) store.set('bestPot', points);
   return record;
 }
 
@@ -171,9 +171,9 @@ function wordLink(text) {
 }
 
 /* The big number of a result screen, with its unit. */
-function showPoints(screen, points) {
+function showPoints(screen, points, euros = false) {
   $(`${screen}-score`).textContent = points;
-  $(`${screen}-points`).textContent = T.pointsAfter(points);
+  $(`${screen}-points`).textContent = euros ? ' €' : T.pointsAfter(points);
 }
 
 /* Shows a short result line that clears itself. */

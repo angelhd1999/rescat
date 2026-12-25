@@ -24,22 +24,23 @@ const daily = {
 const squares = flags => flags.map(f => (f ? '🟧' : '⬜')).join('');
 
 /* Spoiler-free summary of a full game. */
-function gameSummary(points, final) {
-  const [escalada, penjat, duel, last] = T.shareNames;
+function gameSummary(points) {
+  const [escalada, penjat, duel, last, verse] = T.shareNames;
   const lines = [
     deal.day === null ? T.shareTitle : T.shareDaily(daily.label(deal.day)),
-    T.nPoints(points),
-    `${escalada} ${squares(RUNGS.map(r => l1.rungs.has(r)))}`,
-    `${penjat} ${squares(l2.results.map(r => r.gain !== null))}`,
-    `${duel} ${squares(l3.rounds.map(r => r.won))} (${l3.rival.name})`,
+    T.euros(points),
+    `${escalada} ${squares(RUNGS.map(rungRight))}`,
+    `${verse} ${squares(lv.results.map(r => r.gain !== null))}`,
+    `${penjat} ${squares(l2.words.map(w => w.gain !== null))}`,
+    `${duel} ${squares(l3.results.map(r => r.gain !== null))}`,
+    `${last} ${squares(l4.rungs.map(r => r.gain !== null))}`,
   ];
-  if (final) lines.push(`${last} ${l4.rungs.map(r => (r.gain === null ? '⬜' : r.gain ? '🟧' : '🛟')).join('')}`);
   return lines.join('\n');
 }
 
-/* Called once, when a full game is over: after a lost duel or after the final. */
-function finishGame(points, final) {
-  const text = gameSummary(points, final);
+/* Called once, when a full game is over. */
+function finishGame(points) {
+  const text = gameSummary(points);
   daily.finish(points, text);
   return text;
 }

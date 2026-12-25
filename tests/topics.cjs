@@ -6,13 +6,12 @@ const vm = require('vm');
 
 const load = (file, name) => vm.runInNewContext(
   `const plural = (n, one, many) => n + (n === 1 ? one : many);${fs.readFileSync(path.join(__dirname, '../js/lang', file), 'utf8')};${name}`);
-const least = { ca: 50, es: 45, en: 45 };
 
 // Same keys, same kind of value and same number of arguments as Catalan.
 const shape = value => {
   if (typeof value === 'function') return `function/${value.length}`;
   if (Array.isArray(value)) return `list/${value.length}`;
-  if (typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shape(v)]));
+  if (typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, shape(v)]));
   return typeof value;
 };
 const catalan = JSON.stringify(shape(load('ca.js', 'T')));
@@ -20,16 +19,22 @@ const catalan = JSON.stringify(shape(load('ca.js', 'T')));
 for (const lang of ['ca', 'es', 'en']) {
   assert.equal(JSON.stringify(shape(load(`${lang}.js`, 'T'))), catalan, `${lang}.js does not match ca.js`);
 
-  const topics = load(`${lang}-topics.js`, 'TOPICS');
-  for (const [topic, words] of Object.entries(topics)) {
+  const size = word => word.normalize('NFD').replace(/[^a-z]/gi, '').length;
+  const topics = Object.entries(load(`${lang}-topics.js`, 'TOPICS'));
+  assert(topics.length >= 8, `${lang}: only ${topics.length} topics`);
+  for (const [topic, words] of topics) {
     const at = `${lang} ${topic}`;
-    assert(words.length >= least[lang], `${at}: only ${words.length} words`);
     assert.equal(new Set(words).size, words.length, `${at}: repeated word`);
-    for (const word of words) {
-      assert(/^[a-zàáèéíïòóúüñç·' -]+$/i.test(word), `${at}: odd character in "${word}"`);
-      assert(word.normalize('NFD').replace(/[^a-z]/gi, '').length >= 5, `${at}: "${word}" is too short`);
-      assert(word.split(' ').every(part => [...part].length <= 12), `${at}: "${word}" does not fit on a line`);
-    }
+    for (const word of words) assert(/^[a-zàáèéíïòóúüñç·]+$/i.test(word), `${at}: odd character in "${word}"`);
+    for (let n = 3; n <= 9; n++) assert(words.filter(word => size(word) === n).length >= 2, `${at}: few words of ${n} letters`);
+  }
+
+  const clues = load(`${lang}-clues.js`, 'CLUES').map(line => line.split('|'));
+  assert(clues.length >= 50, `${lang}: only ${clues.length} clues`);
+  assert.equal(new Set(clues.map(([, answer]) => answer)).size, clues.length, `${lang}: repeated answer`);
+  for (const [clue, answer] of clues) {
+    assert(/^\p{L}{4,10}$/u.test(answer), `${lang}: odd answer "${answer}"`);
+    assert(clue.length <= 70 && !clue.toLowerCase().includes(answer.toLowerCase()), `${lang}: clue of "${answer}"`);
   }
 
   const rare = load(`${lang}-rare-words.js`, 'RARE_WORDS');

@@ -17,7 +17,8 @@ document.documentElement.lang = LANG;
 for (const src of [
   `lang/${LANG}`, 'core', 'feel',
   `lang/${LANG}-dictionary`, `lang/${LANG}-base-words`, 'level1',
-  `lang/${LANG}-topics`, 'level2', 'level3',
+  `lang/${LANG}-verses`, 'verse',
+  `lang/${LANG}-topics`, 'level2', `lang/${LANG}-clues`, 'level3',
   `lang/${LANG}-anagrams`, 'level4', 'progress', 'daily',
   `lang/${LANG}-rare-words`, 'net', 'online', 'main',
 ]) {

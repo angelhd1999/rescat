@@ -1,134 +1,105 @@
+// El penjat: buying letters for the whole grid, then solving it against the clock.
 const { chromium } = require('playwright');
 const assert = require('assert');
+const WORDS = ['gos', 'lleó', 'tigre', 'cérvol', 'girafa', 'papallo', 'cocodrils'];
+
 (async () => {
-  const b = await chromium.launch();
-  const c = await b.newContext({ viewport: { width: 412, height: 760 }, hasTouch: true, isMobile: true });
-  const p = await c.newPage();
-  p.setDefaultTimeout(5000);
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  p.on('console', (m) => m.type() == 'error' && errs.push(m.text()));
-  await p.clock.install();
-  await p.goto(process.env.GAME_URL);
-  const num = async () => +(await p.textContent('#score'));
-  const key = (k) => p.tap(`[data-key="${k}"]`);
-  await p.evaluate(() => localStorage.setItem('rescat.bag', '["PERSONATGE"]'));
-  await p.tap('#btn-start');
-  for (const ch of 'PERSONATGE') await p.locator('.tile:not(.used)', { hasText: ch }).first().tap();
-  await p.tap('#btn-submit');
-  assert.equal(await num(), 20);
-  await p.tap('#btn-pause');
-  await p.tap('#btn-end');
-  await p.tap('#btn-level2');
-  assert(/Tens 20 punts/.test(await p.textContent('#topic-purse')));
-  await p.evaluate(() => {
-    localStorage.setItem(
-      'rescat.topic.Cuina catalana',
-      JSON.stringify(['botifarra', 'suquet', 'mel i mató', 'calçots', 'pa amb tomàquet']),
-    );
-    level2.start('Cuina catalana');
-  });
-  // buy miss & hits
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 412, height: 760 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.clock.install();
+  await page.goto(process.env.GAME_URL);
+  const score = () => page.textContent('#score');
+  const key = k => page.tap(`[data-key="${k}"]`);
+
+  // A real grid: seven words, 3 to 9 letters
+  await page.tap('#btn-start2');
+  assert.equal(await page.locator('#topic-list .btn').count(), 4);
+  assert(/Tens 120 punts/.test(await page.textContent('#topic-purse')));
+  await page.locator('#topic-list .btn').first().tap();
+  assert.deepEqual(await page.evaluate(() => l2.words.map(w => w.keys.length)), [3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(await page.locator('.grid-row').count(), 7);
+
+  // Buying: the price depends on the letter, and it counts for every word
+  await page.evaluate(words => level2.load('Animals', words), WORDS);
+  assert.equal(await page.textContent('[data-key="A"]'), 'A30');
+  await key('O');
+  assert.equal(await score(), '90');
+  assert.equal(await page.textContent('#l2-message'), 'O: 6 vegades');
   await key('X');
-  assert.equal(await num(), 18);
-  await key('A');
-  assert.equal(await num(), 15);
-  await key('M');
-  assert.equal(await num(), 13);
-  // wrong then right
-  await p.tap('#l2-solve');
-  for (const k of 'PBTOQUET') await key(k);
-  await p.tap('#l2-back');
+  assert.equal(await score(), '80');
+  await key('G');
+  assert.equal(await score(), '65');
   await key('S');
-  await p.tap('#l2-submit');
-  assert.equal(await num(), 8);
-  assert(await p.isDisabled('[data-key="A"]'));
-  for (const k of 'PBTOQUET'.slice(0, 3)) await key(k);
-  for (const k of 'OQUET') await key(k);
-  console.log('typed', await p.evaluate('l2.typed.join("")'), await p.evaluate('hiddenCells().map(c=>c.key).join("")'));
-  await p.evaluate(
-    'eraseTyped(),eraseTyped(),eraseTyped(),eraseTyped(),eraseTyped(),eraseTyped(),eraseTyped(),eraseTyped()',
-  );
-  const ans = await p.evaluate('hiddenCells().map(c=>c.key)');
-  for (const k of ans) await key(k);
-  const pr = await p.evaluate('prize()');
-  await p.tap('#l2-submit');
-  assert.equal(await num(), 8 + pr);
-  const t = await p.textContent('#timer');
-  await p.clock.runFor(20000);
-  assert.equal(await p.textContent('#timer'), t);
-  await p.tap('#l2-next'); // calçots by buying everything
-  let before = await num();
-  for (const k of 'CALOTS') await key(k);
-  assert(await p.evaluate('l2.revealed'));
-  assert.equal(await num(), before - 4 * 2 - 2 * 3 + 15);
-  await p.tap('#l2-next');
-  await p.tap('#l2-pass');
-  await p.tap('#l2-next');
-  // keyboard
-  await p.evaluate(() => document.activeElement.blur());
-  await p.keyboard.press('Enter');
-  await p.keyboard.type('suquet');
-  await p.keyboard.press('Enter');
-  assert(await p.evaluate('l2.revealed&&l2.results.at(-1).gain==33'));
-  await p.keyboard.press('Enter');
-  assert.equal(await p.evaluate('l2.index'), 4);
-  // zero purse
-  await p.evaluate('l2.purse=2;renderLevel2()');
-  assert(await p.isDisabled('[data-key="E"]'));
-  assert(!(await p.isDisabled('[data-key="F"]')));
-  await p.evaluate('l2.purse=60;renderLevel2()');
-  await p.clock.runFor(245000);
-  assert(await p.isVisible('#overlay-end2'));
-  console.log(await p.textContent('#end2-title'), await p.textContent('#end2-summary'));
-  await p.tap('#overlay-end2 .btn-home');
-  console.log(await p.textContent('#best-total'));
-  await p.tap('#btn-start2');
-  await p.locator('#topic-list .btn').first().tap();
-  assert.equal(await num(), 40);
-  // layout sweep
-  for (const [w, h] of [
-    [320, 520],
-    [360, 640],
-    [412, 760],
-  ]) {
-    await p.setViewportSize({ width: w, height: h });
-    const r = await p.evaluate(() => {
-      let bad = [];
-      for (const [t, ws] of Object.entries(TOPICS))
-        for (const x of ws) {
-          l2.words = [x];
-          l2.index = 0;
-          loadWord();
-          const bd = $('l2-board').getBoundingClientRect(),
-            ar = $('l2-round').getBoundingClientRect(),
-            ms = $('l2-message').getBoundingClientRect(),
-            pz = $('l2-prize').getBoundingClientRect();
-          const cells = [...document.querySelectorAll('.cell')].map((e) => e.getBoundingClientRect());
-          if (cells.some((c) => c.left < 0 || c.right > innerWidth) || bd.top < ar.bottom - 1 || pz.bottom > ms.top + 1)
-            bad.push(x);
-        }
-      return [document.documentElement.scrollWidth, Math.round($('l2-buy').getBoundingClientRect().bottom), bad];
-    });
-    assert.deepEqual([r[0] <= w, r[1] <= h, r[2]], [true, true, []], `layout at ${w}x${h}: ${JSON.stringify(r)}`);
-    if (w == 320) {
-      await p.evaluate(() => {
-        l2.words = ['arc de Sant Martí'];
-        loadWord();
-      });
+  assert.equal(await score(), '45');
+  await key('E');
+  assert.equal(await score(), '15');
+  assert(await page.isDisabled('[data-key="A"]'));
+  assert(!await page.isDisabled('[data-key="B"]'));
+
+  // The minute ends: the clock waits before solving
+  await page.clock.runFor(61000);
+  assert(await page.isVisible('#l2-solve'));
+  assert(!await page.isVisible('#l2-keys'));
+  await page.clock.runFor(30000);
+  assert(!await page.isVisible('#overlay-end2'));
+  await page.tap('#l2-solve');
+  assert.equal(await score(), '15 €'); // "gos" was complete
+  assert.equal(await page.evaluate('l2.index'), 1);
+
+  // Free guesses, and "Rescat!" goes on to the next word
+  await key('R');
+  await key('R');
+  assert.equal(await page.textContent('#l2-message'), 'No és aquesta');
+  await key('L');
+  await page.tap('#l2-back');
+  await key('L');
+  await key('L');
+  assert.equal(await score(), '35 €');
+  await page.tap('#l2-pass');
+  assert.equal(await page.evaluate('l2.index'), 3);
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.type('crvl');
+  assert.equal(await score(), '65 €');
+  for (let i = 0; i < 3; i++) await page.tap('#l2-pass');
+  assert.equal(await page.evaluate('l2.index'), 2); // back round to the one skipped
+  await page.clock.runFor(61000);
+  assert(await page.isVisible('#overlay-end2'));
+  assert.equal(await page.textContent('#end2-score'), '65');
+  assert(/^3 de 7 paraules/.test(await page.textContent('#end2-summary')));
+  await page.tap('#btn-again2');
+
+  // Solving everything ends at once
+  await page.locator('#topic-list .btn').first().tap();
+  await page.tap('#l2-solve');
+  await page.evaluate(() => { for (let w; (w = l2.words[l2.index]).gain === null;) hiddenKeys(w).forEach(typeKey); });
+  assert.equal(await page.textContent('#end2-title'), 'Graella completa!');
+  assert.equal(await page.textContent('#end2-score'), '210');
+  await page.tap('#overlay-end2 .btn-home');
+  assert(/210/.test(await page.textContent('#best-2')));
+
+  // It fits on small screens in both halves
+  await page.tap('#btn-start2');
+  await page.locator('#topic-list .btn').first().tap();
+  for (const phase of ['buy', 'solve']) {
+    if (phase === 'solve') await page.tap('#l2-solve');
+    for (const [width, height] of [[320, 520], [360, 640], [412, 760]]) {
+      await page.setViewportSize({ width, height });
+      const [scroll, bottom, grid, round, message, cell] = await page.evaluate(phase => {
+        const box = id => $(id).getBoundingClientRect();
+        const rows = [...document.querySelectorAll('.grid-row')].map(el => el.getBoundingClientRect());
+        return [document.documentElement.scrollWidth, box(phase === 'buy' ? 'l2-solve' : 'l2-pass').bottom,
+          rows.at(-1).bottom, box('l2-round').bottom - rows[0].top, box('l2-message').top, rows[0].height];
+      }, phase);
+      assert(scroll <= width && bottom <= height && grid <= message + 1 && round <= 1 && cell >= 17,
+        `${phase} at ${width}x${height}: ${[scroll, bottom, grid, round, message, cell]}`);
     }
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-penjat-${phase}.png` });
   }
-  const q = await c.newPage();
-  await q.goto(process.env.GAME_URL);
-  await q.evaluate(() => navigator.serviceWorker.ready);
-  await q.reload();
-  await c.setOffline(true);
-  await q.reload();
-  await q.tap('#btn-start2');
-  assert(await q.isVisible('#overlay-topic'));
-  assert.deepEqual(errs, []);
-  await b.close();
-})().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+
+  assert.deepEqual(errors, []);
+  await browser.close();
+})().catch(e => { console.error(e); process.exit(1); });
