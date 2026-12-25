@@ -113,6 +113,7 @@ button {
 .tile.used { background: var(--panel); color: #71809f; }
 
 .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 6px; }
+@media (max-width: 350px) { .controls .btn { padding: 0 4px; font-size: 15px; } }
 .btn {
   min-height: 52px;
   padding: 0 12px;
@@ -143,7 +144,7 @@ button {
 .round strong { color: var(--text); }
 .board-area { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; container-type: size; }
 /* Seven words, one per row: the cells shrink to fit the height that is left. */
-.grid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; --cell: min(34px, (100cqb - 24px) / 7, (100cqi - 90px) / 9); }
+.grid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; --gap: 4px; gap: var(--gap); --cell: min(34px, (100cqb - 6 * var(--gap)) / 7, (100cqi - 90px) / 9); }
 .grid-row { display: flex; align-items: center; gap: 3px; border-radius: 6px; }
 .cell {
   width: var(--cell); height: var(--cell);
@@ -151,7 +152,7 @@ button {
   font-size: calc(var(--cell) * .72); font-weight: 800; line-height: 1;
   background: var(--panel); border-radius: 4px; border: 2px solid transparent;
 }
-.grid-prize { margin-left: auto; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.grid-prize { margin-left: auto; font-size: 14px; line-height: 1; color: var(--muted); white-space: nowrap; }
 .grid-row.now .cell { border-color: var(--line); }
 .grid-row.now .cell.cursor { border-color: var(--orange); }
 .grid-row.now .grid-prize { color: var(--orange); font-weight: 700; }
@@ -354,6 +355,7 @@ button {
 /* ─── Short screens (browser bars visible, small phones, landscape) ────── */
 @media (max-height: 620px) {
   .ladder { gap: 3px; }
+  .grid { --gap: 2px; }
   .rung-cell { font-size: 16px; }
   .verse { font-size: 19px; padding: 10px 12px; }
   .game { gap: 6px; }
